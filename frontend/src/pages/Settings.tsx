@@ -24,6 +24,7 @@ const storeSettingsSchema = z.object({
   upiId: z.string().optional(),
   estimationUpiId: z.string().optional(),
   printFormat: z.string().optional(),
+  estimationPrintFormat: z.string().optional(),
   currencySymbol: z.string().min(1, 'Currency symbol is required'),
   currencyPosition: z.string(),
   invoicePrefix: z.string().min(1, 'Prefix is required'),
@@ -87,7 +88,7 @@ const Settings = () => {
   const [isDevUnlocked, setIsDevUnlocked] = useState(false);
   const [devPasswordInput, setDevPasswordInput] = useState('');
   const [resetType, setResetType] = useState<'transactions' | 'master' | 'full' | ''>('');
-  const [sampleBillFormat, setSampleBillFormat] = useState<string | null>(null);
+  const [sampleBillFormat, setSampleBillFormat] = useState<{ format: string; isEstimation: boolean } | null>(null);
 
   const sampleSale = {
     id: 0,
@@ -135,6 +136,7 @@ const Settings = () => {
         upiId: settings.upiId || '',
         estimationUpiId: settings.estimationUpiId || '',
         printFormat: settings.printFormat || 'A4',
+        estimationPrintFormat: settings.estimationPrintFormat || 'A4',
         currencySymbol: settings.currencySymbol || 'RM',
         currencyPosition: settings.currencyPosition || 'before',
         invoicePrefix: settings.invoicePrefix || 'INV-',
@@ -423,7 +425,7 @@ const Settings = () => {
 
               <div className="border-t border-[#E2E8F0] pt-4 mt-2">
                 <div className="flex items-center gap-2 text-[#475569] font-bold text-[13px] mb-3">
-                  <span>🖨️</span> Invoice Print Format
+                  <span>🖨️</span> Sales Invoice Print Format
                 </div>
                 <div className="grid grid-cols-3 gap-3 mb-4">
                   {[{value:'A4',label:'A4',desc:'Standard full page (210×297mm)'},{value:'A5',label:'A5',desc:'Half page (148×210mm)'},{value:'Thermal',label:'Thermal',desc:'Receipt roll (80mm width)'}].map((fmt) => (
@@ -437,7 +439,32 @@ const Settings = () => {
                         type="button"
                         onClick={() => {
                           localStorage.setItem('invoicePrintFormat', fmt.value.toLowerCase());
-                          setSampleBillFormat(fmt.value);
+                          setSampleBillFormat({ format: fmt.value, isEstimation: false });
+                        }}
+                        className="w-full flex items-center justify-center gap-1 text-[11px] font-bold text-[#2563EB] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded py-1 transition-colors"
+                      >
+                        <Download size={11} /> Sample Bill
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 text-[#475569] font-bold text-[13px] mb-3 mt-4">
+                  <span>🖨️</span> Est Invoice Print Format
+                </div>
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  {[{value:'A4',label:'A4',desc:'Standard full page (210×297mm)'},{value:'A5',label:'A5',desc:'Half page (148×210mm)'},{value:'Thermal',label:'Thermal',desc:'Receipt roll (80mm width)'}].map((fmt) => (
+                    <div key={fmt.value} className="flex flex-col gap-1">
+                      <label className={`cursor-pointer rounded-lg border-2 p-3 flex flex-col gap-1 transition-all ${watchStore('estimationPrintFormat') === fmt.value ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-[#E2E8F0] bg-white hover:border-[#93C5FD]'}`}>
+                        <input type="radio" {...registerStore('estimationPrintFormat')} value={fmt.value} className="hidden" />
+                        <span className={`text-[13px] font-bold ${watchStore('estimationPrintFormat') === fmt.value ? 'text-[#1D4ED8]' : 'text-[#1F2937]'}`}>{fmt.label}</span>
+                        <span className="text-[10px] text-[#64748B]">{fmt.desc}</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          localStorage.setItem('estimationPrintFormat', fmt.value.toLowerCase());
+                          setSampleBillFormat({ format: fmt.value, isEstimation: true });
                         }}
                         className="w-full flex items-center justify-center gap-1 text-[11px] font-bold text-[#2563EB] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded py-1 transition-colors"
                       >
@@ -937,8 +964,8 @@ const Settings = () => {
           isOpen={true}
           onClose={() => setSampleBillFormat(null)}
           sale={sampleSale}
-          isEstimation={false}
-          forceFormat={sampleBillFormat.toLowerCase() as 'a4' | 'a5' | 'thermal'}
+          isEstimation={sampleBillFormat.isEstimation}
+          forceFormat={sampleBillFormat.format.toLowerCase() as 'a4' | 'a5' | 'thermal'}
         />
       )}
 

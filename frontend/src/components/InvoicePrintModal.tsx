@@ -122,27 +122,31 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
   const preloadedLogoRef = useRef<{ src: string; dataUrl: string; width: number; height: number } | null>(null);
   const failedLogoSrcRef = useRef<string | null>(null);
   const preloadedPayIconsRef = useRef<HTMLImageElement[] | null>(null);
+  const formatStorageKey = isEstimation ? 'estimationPrintFormat' : 'invoicePrintFormat';
   const [printFormat, setPrintFormat] = useState<'a4' | 'a5' | 'thermal'>(
     () => {
-      const saved = (localStorage.getItem('invoicePrintFormat') || 'a4').toLowerCase();
+      const saved = (localStorage.getItem(formatStorageKey) || 'a4').toLowerCase();
       return (saved === 'a5' || saved === 'thermal') ? saved as 'a5' | 'thermal' : 'a4';
     }
   );
 
-  // Sync from settings when loaded (forceFormat takes priority, then settings.printFormat)
+  // Sync from settings when loaded (forceFormat takes priority, then settings.estimationPrintFormat / settings.printFormat)
   useEffect(() => {
     if (forceFormat) {
       setPrintFormat(forceFormat);
       return;
     }
-    if (settings?.printFormat) {
-      const fmt = settings.printFormat.toLowerCase() as 'a4' | 'a5' | 'thermal';
+    const configuredFormat = isEstimation
+      ? (settings?.estimationPrintFormat || settings?.printFormat)
+      : settings?.printFormat;
+    if (configuredFormat) {
+      const fmt = configuredFormat.toLowerCase() as 'a4' | 'a5' | 'thermal';
       if (fmt === 'a4' || fmt === 'a5' || fmt === 'thermal') {
         setPrintFormat(fmt);
-        localStorage.setItem('invoicePrintFormat', fmt);
+        localStorage.setItem(formatStorageKey, fmt);
       }
     }
-  }, [forceFormat, settings?.printFormat]);
+  }, [forceFormat, isEstimation, formatStorageKey, settings?.printFormat, settings?.estimationPrintFormat]);
 
   // Always fetch full sale data to ensure unit, paymentMode, customer are fully populated
   const { data: fullSale, isLoading } = useQuery({
