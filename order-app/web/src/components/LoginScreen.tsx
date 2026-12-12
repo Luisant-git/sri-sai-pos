@@ -198,7 +198,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       setApiUrl(val);
                       setConnStatus(null);
                     }}
-                    placeholder="https://your-pos-server.example.com"
+                    placeholder="https://srisai-pos.api.luisant.tech"
                     className="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1B2358] focus:bg-white"
                   />
                   <button

@@ -1,6 +1,5 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import mrsWhiteLogo from '../assets/mrswhite-logo.png';
 import { getApiUrl } from '../api';
 
 const logoCache = new Map<string, string | null>();
@@ -72,23 +71,16 @@ function loadImageWithTimeout(src: string, timeoutMs = 1200): Promise<string | n
 
 async function loadLogoDataUrl(shopInfo?: any): Promise<string | null> {
   const rawCustomLogo = typeof shopInfo?.logoImage === 'string' ? shopInfo.logoImage.trim() : '';
-  const shopNameUpper = String(shopInfo?.shopName || '').toUpperCase();
-  const useDefaultAsset = !shopNameUpper || shopNameUpper.includes('WHITE');
-  const cacheKey = `${rawCustomLogo}|${useDefaultAsset}`;
-
-  if (logoCache.has(cacheKey)) {
-    return logoCache.get(cacheKey) ?? null;
+  if (!rawCustomLogo) {
+    return null;
   }
 
-  let resolved: string | null = null;
-  if (rawCustomLogo) {
-    resolved = await loadImageWithTimeout(resolveLogoUrl(rawCustomLogo), 1200);
-  }
-  if (!resolved && useDefaultAsset && mrsWhiteLogo) {
-    resolved = await loadImageWithTimeout(mrsWhiteLogo, 1200);
+  if (logoCache.has(rawCustomLogo)) {
+    return logoCache.get(rawCustomLogo) ?? null;
   }
 
-  logoCache.set(cacheKey, resolved);
+  const resolved = await loadImageWithTimeout(resolveLogoUrl(rawCustomLogo), 1200);
+  logoCache.set(rawCustomLogo, resolved);
   return resolved;
 }
 
@@ -132,7 +124,7 @@ async function dispatchPdf(
 }
 
 function formatOrderShareText(order: any, shopInfo?: any): string {
-  const shop = shopInfo?.shopName || 'Order App';
+  const shop = shopInfo?.shopName || 'Sri Sai Sweets & Snacks';
   const orderNo = order.orderNo || `Order-${order.id || ''}`;
   const cust = order.customer?.name || 'Cash Customer';
   const typeLabel = order.orderType === 'ESTIMATION' ? 'Estimation' : 'Sales';
@@ -145,7 +137,7 @@ function formatStockReportShareText(
   filterLabel: string,
   shopInfo?: any,
 ): string {
-  const shop = shopInfo?.shopName || 'Order App';
+  const shop = shopInfo?.shopName || 'Sri Sai Sweets & Snacks';
   const dateTag = report.summary?.date || new Date().toISOString().split('T')[0];
   const ordersCount = report.summary?.totalOrders ?? 0;
   const totalQty = report.summary?.totalOverallQty ?? report.summary?.overallQty ?? 0;
@@ -166,18 +158,29 @@ async function drawDocumentHeader(
   shopInfo?: any,
 ): Promise<number> {
   const pageW = doc.internal.pageSize.getWidth();
+  const marginX = 36;
   const logoData = await loadLogoDataUrl(shopInfo);
-  const shopName = (shopInfo?.shopName || 'COMPANY ORDER MANAGEMENT').toUpperCase();
+  const shopName = (shopInfo?.shopName || 'SRI SAI SWEETS & SNACKS').toUpperCase();
 
-  let textX = 36;
+  let textX = marginX;
   if (logoData) {
     // Logo aspect ratio is 744x560 (~1.33); renders cleanly on white header with transparent background
-    doc.addImage(logoData, 'PNG', 36, 22, 66, 50);
-    textX = 112;
+    doc.addImage(logoData, 'PNG', marginX, 22, 66, 50);
+    textX = marginX + 76;
   }
 
-  const rightColW = 145;
-  const maxCompanyW = pageW - textX - rightColW - 14;
+  // Size right badge box first, then constrain company text strictly before badgeX
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11.5);
+  const titleW = doc.getTextWidth(title || '');
+  doc.setFontSize(9.5);
+  const subW = doc.getTextWidth(subtitle || '');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  const metaW = doc.getTextWidth(metaLine || '');
+  const rightColW = Math.min(200, Math.max(148, Math.ceil(Math.max(titleW, subW, metaW) + 28)));
+  const badgeX = pageW - marginX - rightColW;
+  const maxCompanyW = Math.max(140, badgeX - textX - 14);
 
   doc.setTextColor(27, 35, 88);
   doc.setFont('helvetica', 'bold');
@@ -185,13 +188,16 @@ async function drawDocumentHeader(
   const nameLines = doc.splitTextToSize(shopName, maxCompanyW);
   doc.text(nameLines, textX, 34);
 
-  let infoY = 34 + nameLines.length * 13;
+  let infoY = 34 + nameLines.length * 13.5;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.2);
   doc.setTextColor(71, 85, 105);
 
+  const normalizedAddr = shopInfo?.shopAddress
+    ? String(shopInfo.shopAddress).replace(/,(?!\s)/g, ', ').trim()
+    : '';
   const addrParts = [
-    shopInfo?.shopAddress,
+    normalizedAddr,
     shopInfo?.phone ? `Tel: ${shopInfo.phone}` : '',
     shopInfo?.gstin ? `GSTIN: ${shopInfo.gstin}` : '',
   ].filter(Boolean);
@@ -203,28 +209,29 @@ async function drawDocumentHeader(
   }
 
   // Right-side Badge Box
+  const badgeCenterX = badgeX + rightColW / 2;
   doc.setFillColor(27, 35, 88);
-  doc.roundedRect(pageW - 36 - rightColW, 24, rightColW, 48, 5, 5, 'F');
+  doc.roundedRect(badgeX, 24, rightColW, 48, 5, 5, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
-  doc.text(title, pageW - 36 - rightColW / 2, 41, { align: 'center' });
+  doc.text(title, badgeCenterX, 41, { align: 'center', maxWidth: rightColW - 14 });
 
   doc.setFontSize(9.5);
-  doc.text(subtitle, pageW - 36 - rightColW / 2, 55, { align: 'center' });
+  doc.text(subtitle, badgeCenterX, 55, { align: 'center', maxWidth: rightColW - 14 });
 
   if (metaLine) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(203, 213, 225);
-    doc.text(metaLine, pageW - 36 - rightColW / 2, 66, { align: 'center' });
+    doc.text(metaLine, badgeCenterX, 66, { align: 'center', maxWidth: rightColW - 14 });
   }
 
   const dividerY = Math.max(84, infoY + 8);
   doc.setDrawColor(27, 35, 88);
   doc.setLineWidth(1.5);
-  doc.line(36, dividerY, pageW - 36, dividerY);
+  doc.line(marginX, dividerY, pageW - marginX, dividerY);
 
   return dividerY + 14;
 }
@@ -245,8 +252,12 @@ async function buildOrderCopyDoc(order: any, shopInfo?: any): Promise<{ doc: jsP
   );
 
   // Two clean info boxes: Customer Details & Order Details
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  const custNameLines = doc.splitTextToSize(order.customer?.name || 'Cash Customer', boxW - 20);
+  doc.setFont('helvetica', 'normal');
   const custLines = [
-    order.customer?.name || 'Cash Customer',
+    ...custNameLines,
     `Phone: ${order.customer?.phone || '-'}`,
     ...(order.customer?.address
       ? doc.splitTextToSize(`Address: ${order.customer.address}`, boxW - 20)
@@ -260,12 +271,13 @@ async function buildOrderCopyDoc(order: any, shopInfo?: any): Promise<{ doc: jsP
     hour: '2-digit',
     minute: '2-digit',
   });
-  const ordLines = [
+  const ordRawLines = [
     `Date: ${orderDateStr}`,
     `Order Type: ${order.orderType === 'ESTIMATION' ? 'ESTIMATION' : 'SALES'}`,
     `Payment: ${order.paymentMode?.name || 'Cash'}  |  Status: ${order.status || 'Pending'}`,
     ...(order.user?.name ? [`Taken By: ${order.user.name}`] : []),
   ];
+  const ordLines = ordRawLines.flatMap((line) => doc.splitTextToSize(line, boxW - 20));
 
   const boxH = Math.max(custLines.length, ordLines.length) * 13 + 26;
 
@@ -399,7 +411,7 @@ async function buildOrderCopyDoc(order: any, shopInfo?: any): Promise<{ doc: jsP
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    'This is a computer-generated Order Copy | Taken via MW Orders',
+    'This is a computer-generated Order Copy | Sri Sai Sweets & Snacks',
     pageW / 2,
     pageH - 26,
     { align: 'center' },
@@ -533,7 +545,7 @@ async function buildStockReportDoc(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
-  doc.text('Generated from MW Orders App', pageW / 2, pageH - 26, { align: 'center' });
+  doc.text('Generated from Sri Sai Sweets & Snacks Order App', pageW / 2, pageH - 26, { align: 'center' });
 
   const dateTag = (report.summary?.date || new Date().toISOString().split('T')[0]).replace(/[^0-9-]/g, '');
   return { doc, fileName: `Stock-Report-${dateTag}.pdf` };

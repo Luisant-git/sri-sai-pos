@@ -1,4 +1,4 @@
-package com.mrswhite.orders;
+package com.srisaisweets.orders;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -13,7 +13,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 
 public class PdfShareProvider extends ContentProvider {
-    public static final String AUTHORITY = "com.mrswhite.orders.fileprovider";
+    public static final String AUTHORITY = "com.srisaisweets.orders.fileprovider";
 
     @Override
     public boolean onCreate() {

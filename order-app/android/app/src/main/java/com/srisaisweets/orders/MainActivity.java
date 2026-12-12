@@ -1,4 +1,4 @@
-package com.mrswhite.orders;
+package com.srisaisweets.orders;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
                         ContentValues values = new ContentValues();
                         values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
                         values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
-                        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/MrsWhiteOrders");
+                        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SriSaiOrders");
                         values.put(MediaStore.Downloads.IS_PENDING, 1);
 
                         savedUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);

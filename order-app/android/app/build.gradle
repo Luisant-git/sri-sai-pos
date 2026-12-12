@@ -5,19 +5,19 @@ android {
     buildToolsVersion "30.0.3"
 
     defaultConfig {
-        applicationId "com.mrswhite.orders"
+        applicationId "com.srisaisweets.orders"
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 7
-        versionName "1.0.6"
+        versionCode 15
+        versionName "1.0.14"
     }
 
     signingConfigs {
         release {
-            storeFile file("mrswhite-release.jks")
-            storePassword "mrswhite360"
-            keyAlias "mrswhite"
-            keyPassword "mrswhite360"
+            storeFile file("srisai-release.jks")
+            storePassword "srisaiorders"
+            keyAlias "srisai"
+            keyPassword "srisaiorders"
         }
     }
 
