@@ -1113,11 +1113,11 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
   );
 
   const isA5 = printFormat === 'a5';
-  const isLongInvoice = isA5 ? items.length > 7 : items.length > 13;
+  const isLongInvoice = isA5 ? items.length > 4 : items.length > 13;
 
   const InvoiceContent = () => (
     <div
-      className={`invoice-print-sheet flex flex-col bg-white text-slate-800 ${hiddenRenderer ? 'w-[800px] min-h-[1100px] box-border p-10 text-[13px]' : isA5 ? 'p-2 sm:p-4 text-[9px] print:p-0 print:text-[8.5px] print:leading-tight' : 'p-2.5 sm:p-8 text-[11px] sm:text-[12px] print:p-0 print:text-[10px] print:leading-tight'} ${isLongInvoice ? 'print:block' : 'print:flex-1'} print:overflow-visible`}
+      className={`invoice-print-sheet flex flex-col bg-white text-slate-800 ${hiddenRenderer ? 'w-[800px] min-h-[1100px] box-border p-10 text-[13px]' : isA5 ? 'flex-1 p-2 sm:p-5 text-[9px] print:p-0 print:text-[8.5px] print:leading-tight' : 'flex-1 p-2.5 sm:p-8 text-[11px] sm:text-[12px] print:p-0 print:text-[10px] print:leading-tight'} ${isLongInvoice ? 'print:block' : 'print:flex-1'} print:overflow-visible`}
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {/* Header */}
@@ -1146,7 +1146,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       </div>
 
       {/* Info Cards: Buyer & Invoice Details */}
-      <div className={`print-avoid-break grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2 sm:gap-4 ${isA5 ? 'mb-2 print:gap-1.5 print:mb-1.5' : 'mb-3 sm:mb-4 print:gap-2.5 print:mb-2.5'}`}>
+      <div className={`print-avoid-break grid print:grid-cols-2 ${isA5 ? 'grid-cols-2 gap-2 mb-2 print:gap-1.5 print:mb-1.5' : 'grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 mb-3 sm:mb-4 print:gap-2.5 print:mb-2.5'}`}>
         <div className={`bg-slate-50 border border-slate-200/80 rounded-lg ${isA5 ? 'p-2 print:p-1.5' : 'p-2.5 sm:p-3.5 print:p-2.5'}`}>
           <h3 className="text-[9px] font-black text-[#1A63A8] uppercase tracking-widest mb-1 print:mb-0.5">Buyer / Billed To</h3>
           <p className={`font-bold text-slate-900 ${isA5 ? 'text-[9px] print:text-[8.5px]' : 'text-xs sm:text-sm print:text-xs'} mb-0.5`}>{customerName}</p>
@@ -1190,20 +1190,20 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       {/* Items Table */}
       <div className={`border border-slate-200 rounded-lg ${isA5 ? 'mb-2 print:mb-1.5' : 'mb-3 sm:mb-4 print:mb-2.5'} overflow-x-auto print:overflow-visible`}>
         <table className="w-full text-left border-collapse">
-          <thead className={`bg-[#2D6AA1] text-white uppercase tracking-wider ${isA5 ? 'text-[7px] print:text-[7px]' : 'text-[7.5px] sm:text-[9.5px] print:text-[8.5px]'}`}>
+          <thead className={`bg-[#2D6AA1] text-white uppercase tracking-wider ${isA5 ? 'text-[6.5px] print:text-[6.5px]' : 'text-[7.5px] sm:text-[9.5px] print:text-[8.5px]'}`}>
             <tr>
-              <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-center w-[6%]`}>S.No</th>
-              <th className={`py-2 px-1.5 sm:py-2.5 sm:px-2.5 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-2'} font-bold`}>Description of Goods</th>
-              <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-center`}>HSN</th>
-              <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-center`}>Qty</th>
-              <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-right`}>Rate</th>
-              {showTaxColumns && <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-center whitespace-nowrap`}>GST Rate</th>}
-              {showTaxColumns && <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-right whitespace-nowrap`}>GST Amt</th>}
-              {showMrpColumn && <th className={`py-2 px-1 sm:py-2.5 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} font-bold text-right`}>MRP</th>}
-              <th className={`py-2 px-1.5 sm:py-2.5 sm:px-2.5 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-2'} font-bold text-right`}>Amount</th>
+              <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5 w-[5%]' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5 w-[6%]'} font-bold text-center`}>S.No</th>
+              <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-1' : 'py-2 px-1.5 sm:py-2.5 sm:px-2.5 print:py-1.5 print:px-2'} font-bold`}>Description of Goods</th>
+              <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5'} font-bold text-center`}>HSN</th>
+              <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5'} font-bold text-center`}>Qty</th>
+              <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5'} font-bold text-right`}>Rate</th>
+              {showTaxColumns && <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5'} font-bold text-center whitespace-nowrap`}>GST Rate</th>}
+              {showTaxColumns && <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5'} font-bold text-right whitespace-nowrap`}>GST Amt</th>}
+              {showMrpColumn && <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5'} font-bold text-right`}>MRP</th>}
+              <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-1' : 'py-2 px-1.5 sm:py-2.5 sm:px-2.5 print:py-1.5 print:px-2'} font-bold text-right`}>Amount</th>
             </tr>
           </thead>
-          <tbody className={`divide-y divide-slate-100 ${isA5 ? 'text-[8px] print:text-[7.5px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`}>
+          <tbody className={`divide-y divide-slate-100 ${isA5 ? 'text-[7.5px] print:text-[7px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`}>
             {items.map((item: any, idx: number) => {
               const displayName = item.isService 
                 ? (item.itemName || item.serviceItem?.name || '')
@@ -1213,15 +1213,15 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
               const mrpVal = Number(!item.isService ? item.product?.mrp : 0) || 0;
               return (
                 <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
-                  <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-center text-slate-500 font-medium`}>{idx + 1}</td>
-                  <td className={`py-1.5 px-1.5 sm:py-2 sm:px-2.5 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-2'}`}>
+                  <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-center text-slate-500 font-medium`}>{idx + 1}</td>
+                  <td className={`${isA5 ? 'py-1 px-1 print:py-0.5 print:px-1' : 'py-1.5 px-1.5 sm:py-2 sm:px-2.5 print:py-1 print:px-2'}`}>
                     <span className="font-bold text-slate-800 break-words">{displayName}</span>
                     {!item.isService && item.product?.code && (
-                      <span className="text-slate-500 text-[7.5px] sm:text-[9px] print:text-[8.5px] ml-1 whitespace-nowrap">({item.product.code})</span>
+                      <span className={`text-slate-500 ${isA5 ? 'text-[7px]' : 'text-[7.5px] sm:text-[9px] print:text-[8.5px]'} ml-1 whitespace-nowrap`}>({item.product.code})</span>
                     )}
                   </td>
-                  <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-center text-slate-600`}>{!item.isService ? (item.product?.hsnCode || '-') : '-'}</td>
-                  <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-center text-slate-700 font-medium whitespace-nowrap`}>
+                  <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-center text-slate-600`}>{!item.isService ? (item.product?.hsnCode || '-') : '-'}</td>
+                  <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-center text-slate-700 font-medium whitespace-nowrap`}>
                     {Number(item.quantity || 0)} {item.isService ? 'Svc' : (item.product?.unit?.shortCode || 'Nos')}
                     {Number(item.freeQuantity) > 0 && (
                       <span className="ml-1 text-[8px] sm:text-[9px] font-bold text-emerald-700">
@@ -1229,41 +1229,41 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
                       </span>
                     )}
                   </td>
-                  <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-right text-slate-700 whitespace-nowrap`}>{exclRate.toFixed(2)}</td>
+                  <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-right text-slate-700 whitespace-nowrap`}>{exclRate.toFixed(2)}</td>
                   {showTaxColumns && (
-                    <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-center text-slate-600 whitespace-nowrap`}>
+                    <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-center text-slate-600 whitespace-nowrap`}>
                       {formattedGstRate}
                     </td>
                   )}
                   {showTaxColumns && (
-                    <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-right text-slate-700 whitespace-nowrap`}>{itemTax.toFixed(2)}</td>
+                    <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-right text-slate-700 whitespace-nowrap`}>{itemTax.toFixed(2)}</td>
                   )}
                   {showMrpColumn && (
-                    <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-1.5'} text-right text-slate-500 whitespace-nowrap`}>
+                    <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-right text-slate-500 whitespace-nowrap`}>
                       {mrpVal > 0 ? mrpVal.toFixed(2) : '-'}
                     </td>
                   )}
-                  <td className={`py-1.5 px-1.5 sm:py-2 sm:px-2.5 ${isA5 ? 'print:py-0.5 print:px-1' : 'print:py-1 print:px-2'} text-right font-bold text-slate-900 whitespace-nowrap`}>{lineTotal.toFixed(2)}</td>
+                  <td className={`${isA5 ? 'py-1 px-1 print:py-0.5 print:px-1' : 'py-1.5 px-1.5 sm:py-2 sm:px-2.5 print:py-1 print:px-2'} text-right font-bold text-slate-900 whitespace-nowrap`}>{lineTotal.toFixed(2)}</td>
                 </tr>
               );
             })}
           </tbody>
           <tfoot>
-            <tr className={`bg-[#F0F5FA] border-t-2 border-[#1A63A8] text-black font-bold ${isA5 ? 'text-[8px] print:text-[7.5px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`} style={{ color: '#000000' }}>
-              <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} text-center`}></td>
-              <td className={`py-1.5 px-1.5 sm:py-2 sm:px-2.5 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-2'} uppercase tracking-wide`}>Total</td>
-              <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'}`}></td>
-              <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} text-center whitespace-nowrap`}>
+            <tr className={`bg-[#F0F5FA] border-t-2 border-[#1A63A8] text-black font-bold ${isA5 ? 'text-[7.5px] print:text-[7px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`} style={{ color: '#000000' }}>
+              <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'} text-center`}></td>
+              <td className={`${isA5 ? 'py-1 px-1 print:py-1 print:px-1' : 'py-1.5 px-1.5 sm:py-2 sm:px-2.5 print:py-1.5 print:px-2'} uppercase tracking-wide`}>Total</td>
+              <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'}`}></td>
+              <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'} text-center whitespace-nowrap`}>
                 {Number(totalQty).toFixed(2)}
                 {totalFreeQty > 0 && (
                   <span className="ml-1 text-[8px] sm:text-[9px] text-emerald-700">(+{totalFreeQty} Free)</span>
                 )}
               </td>
-              <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'}`}></td>
-              {showTaxColumns && <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'}`}></td>}
-              {showTaxColumns && <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'} text-right whitespace-nowrap`}>{totalItemsTax.toFixed(2)}</td>}
-              {showMrpColumn && <td className={`py-1.5 px-1 sm:py-2 sm:px-2 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-1.5'}`}></td>}
-              <td className={`py-1.5 px-1.5 sm:py-2 sm:px-2.5 ${isA5 ? 'print:py-1 print:px-1' : 'print:py-1.5 print:px-2'} text-right whitespace-nowrap`}>{currency} {totalItemsLineAmount.toFixed(2)}</td>
+              <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'}`}></td>
+              {showTaxColumns && <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'}`}></td>}
+              {showTaxColumns && <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'} text-right whitespace-nowrap`}>{totalItemsTax.toFixed(2)}</td>}
+              {showMrpColumn && <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'}`}></td>}
+              <td className={`${isA5 ? 'py-1 px-1 print:py-1 print:px-1' : 'py-1.5 px-1.5 sm:py-2 sm:px-2.5 print:py-1.5 print:px-2'} text-right whitespace-nowrap`}>{currency} {totalItemsLineAmount.toFixed(2)}</td>
             </tr>
           </tfoot>
         </table>
@@ -1455,7 +1455,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
                 For {settings?.shopName || 'POS Suite 360'}
               </p>
               {settings?.signatureImage && (
-                <img src={settings.signatureImage} alt="Authorised Signature" className="absolute bottom-5 right-4 h-8 sm:h-9 print:h-7 object-contain opacity-90 mix-blend-multiply" />
+                <img src={settings.signatureImage} alt="Authorised Signature" className={`absolute right-4 object-contain opacity-90 mix-blend-multiply ${isA5 ? 'bottom-4 h-7 print:h-6' : 'bottom-5 h-8 sm:h-9 print:h-7'}`} />
               )}
               <div className="inline-block border-t border-slate-400 pt-1 px-4 sm:px-6 min-w-[130px] sm:min-w-[160px]">
                 <p className="text-[8px] sm:text-[9.5px] font-bold text-slate-700 text-center">Authorised Signatory</p>
@@ -1524,7 +1524,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
           }
           @media print {
             @page {
-              size: ${printFormat === 'thermal' ? '80mm auto' : printFormat === 'a5' ? 'A5 portrait' : 'A4 portrait'};
+              size: ${printFormat === 'thermal' ? '80mm auto' : printFormat === 'a5' ? 'A5 landscape' : 'A4 portrait'};
               margin: ${printFormat === 'thermal' ? '3mm' : printFormat === 'a5' ? '5mm 6mm' : '7mm 8mm'};
             }
             html, body {
@@ -1603,12 +1603,12 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
         `}</style>
 
         {/* Printable Area */}
-        <div id="printable-invoice" className="flex-1 min-h-0 overflow-auto bg-gray-200 p-1 sm:p-8 print:p-0 print:bg-white flex justify-center print:overflow-visible">
-          <div id="invoice-print-portal-paper" className={`bg-white shadow-sm flex flex-col print:w-full print:max-w-none print:shadow-none ${printFormat === 'thermal'
+        <div id="printable-invoice" className="flex-1 min-h-0 overflow-auto bg-gray-200 p-1 sm:p-8 print:p-0 print:bg-white flex items-start justify-center print:overflow-visible">
+          <div id="invoice-print-portal-paper" className={`bg-white shadow-sm flex flex-col shrink-0 print:w-full print:max-w-none print:shadow-none ${printFormat === 'thermal'
               ? 'w-[80mm] min-h-0 print:min-h-0'
               : printFormat === 'a5'
-                ? `w-full max-w-[148mm] min-h-0 sm:min-h-[210mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[192mm]'}`
-                : `w-full max-w-[210mm] min-h-0 sm:min-h-[297mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[272mm]'}`
+                ? `w-full max-w-[210mm] sm:w-[210mm] min-h-0 sm:min-h-[148mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[132mm]'}`
+                : `w-full max-w-[210mm] sm:w-[210mm] min-h-0 sm:min-h-[297mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[272mm]'}`
             }`}>
             {printFormat === 'thermal' ? <ThermalContent /> : <InvoiceContent />}
           </div>

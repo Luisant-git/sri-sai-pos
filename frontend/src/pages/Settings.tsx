@@ -428,7 +428,7 @@ const Settings = () => {
                   <span>🖨️</span> Sales Invoice Print Format
                 </div>
                 <div className="grid grid-cols-3 gap-3 mb-4">
-                  {[{value:'A4',label:'A4',desc:'Standard full page (210×297mm)'},{value:'A5',label:'A5',desc:'Half page (148×210mm)'},{value:'Thermal',label:'Thermal',desc:'Receipt roll (80mm width)'}].map((fmt) => (
+                  {[{value:'A4',label:'A4',desc:'Standard full page (210×297mm)'},{value:'A5',label:'A5',desc:'Half page (210×148mm)'},{value:'Thermal',label:'Thermal',desc:'Receipt roll (80mm width)'}].map((fmt) => (
                     <div key={fmt.value} className="flex flex-col gap-1">
                       <label className={`cursor-pointer rounded-lg border-2 p-3 flex flex-col gap-1 transition-all ${watchStore('printFormat') === fmt.value ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-[#E2E8F0] bg-white hover:border-[#93C5FD]'}`}>
                         <input type="radio" {...registerStore('printFormat')} value={fmt.value} className="hidden" />
@@ -453,7 +453,7 @@ const Settings = () => {
                   <span>🖨️</span> Est Invoice Print Format
                 </div>
                 <div className="grid grid-cols-3 gap-3 mb-4">
-                  {[{value:'A4',label:'A4',desc:'Standard full page (210×297mm)'},{value:'A5',label:'A5',desc:'Half page (148×210mm)'},{value:'Thermal',label:'Thermal',desc:'Receipt roll (80mm width)'}].map((fmt) => (
+                  {[{value:'A4',label:'A4',desc:'Standard full page (210×297mm)'},{value:'A5',label:'A5',desc:'Half page (210×148mm)'},{value:'Thermal',label:'Thermal',desc:'Receipt roll (80mm width)'}].map((fmt) => (
                     <div key={fmt.value} className="flex flex-col gap-1">
                       <label className={`cursor-pointer rounded-lg border-2 p-3 flex flex-col gap-1 transition-all ${watchStore('estimationPrintFormat') === fmt.value ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-[#E2E8F0] bg-white hover:border-[#93C5FD]'}`}>
                         <input type="radio" {...registerStore('estimationPrintFormat')} value={fmt.value} className="hidden" />
