@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.mrswhite.orders">
+    package="com.srisaisweets.orders">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -19,7 +19,7 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="MW Orders"
+        android:label="SS Orders"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true">
@@ -36,7 +36,7 @@
 
         <provider
             android:name=".PdfShareProvider"
-            android:authorities="com.mrswhite.orders.fileprovider"
+            android:authorities="com.srisaisweets.orders.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
     </application>

@@ -36,7 +36,6 @@ import { CustomerPickerModal } from './components/CustomerPickerModal';
 import { SavedOrdersTab } from './components/SavedOrdersTab';
 import { StockReportTab } from './components/StockReportTab';
 import { downloadOrderCopyPdf, shareOrderCopyPdf } from './utils/pdf';
-import mrsWhiteLogo from './assets/mrswhite-logo.png';
 
 interface CartItem {
   productId: number;
@@ -78,7 +77,7 @@ export default function App() {
   const skipNextRateRecalcRef = useRef(false);
   const [customerId, setCustomerId] = useState<number>(0);
   const [paymentChoice, setPaymentChoice] = useState<'Cash' | 'Credit'>('Cash');
-  const [orderType, setOrderType] = useState<'SALE' | 'ESTIMATION'>('SALE');
+  const [orderType, setOrderType] = useState<'SALE' | 'ESTIMATION'>('ESTIMATION');
   const [productSearch, setProductSearch] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [notes, setNotes] = useState('');
@@ -307,6 +306,7 @@ export default function App() {
     setCart([]);
     setNotes('');
     setCustomerId(0);
+    setOrderType('ESTIMATION');
     setSubmitError('');
     setShowReviewSheet(false);
   }, []);
@@ -340,12 +340,14 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [stockNotice]);
 
+  const enforceStockLimit = orderType === 'SALE';
+
   const addToCart = (product: any) => {
     const prodId = Number(product.id);
     const stock = getEffectiveStock(product);
     const unit = product.unit?.shortCode || product.unit?.name || 'Nos';
 
-    if (stock <= 0) {
+    if (enforceStockLimit && stock <= 0) {
       triggerStockNotice(`${product.name} is out of stock (0 available).`);
       return;
     }
@@ -353,19 +355,26 @@ export default function App() {
     const rate = resolveProductRate(product);
     const existing = cart.find((i) => i.productId === prodId);
     if (existing) {
-      const maxQty = Math.max(0, Number((stock - existing.freeQuantity).toFixed(2)));
-      if (existing.quantity >= maxQty) {
-        triggerStockNotice(`Only ${stock} ${unit} available in stock for ${product.name}.`);
-        return;
+      if (enforceStockLimit) {
+        const maxQty = Math.max(0, Number((stock - existing.freeQuantity).toFixed(2)));
+        if (existing.quantity >= maxQty) {
+          triggerStockNotice(`Only ${stock} ${unit} available in stock for ${product.name}.`);
+          return;
+        }
+        const nextQty = Math.min(maxQty, Number((existing.quantity + 1).toFixed(2)));
+        setCart((prev) =>
+          prev.map((i) => (i.productId === prodId ? { ...i, stock, quantity: nextQty } : i)),
+        );
+      } else {
+        const nextQty = Number((existing.quantity + 1).toFixed(2));
+        setCart((prev) =>
+          prev.map((i) => (i.productId === prodId ? { ...i, stock, quantity: nextQty } : i)),
+        );
       }
-      const nextQty = Math.min(maxQty, Number((existing.quantity + 1).toFixed(2)));
-      setCart((prev) =>
-        prev.map((i) => (i.productId === prodId ? { ...i, stock, quantity: nextQty } : i)),
-      );
       return;
     }
 
-    const initialQty = stock < 1 ? Number(stock.toFixed(2)) : 1;
+    const initialQty = enforceStockLimit && stock < 1 ? Number(stock.toFixed(2)) : 1;
     setCart((prev) => [
       ...prev,
       {
@@ -389,11 +398,13 @@ export default function App() {
     }
     const existing = cart.find((i) => i.productId === productId);
     if (!existing) return;
-    const maxQty = Math.max(0, Number((existing.stock - existing.freeQuantity).toFixed(2)));
     let nextQty = Number(qty.toFixed(2));
-    if (nextQty > maxQty) {
-      nextQty = maxQty;
-      triggerStockNotice(`Only ${existing.stock} ${existing.unit} available in stock for ${existing.name}.`);
+    if (enforceStockLimit) {
+      const maxQty = Math.max(0, Number((existing.stock - existing.freeQuantity).toFixed(2)));
+      if (nextQty > maxQty) {
+        nextQty = maxQty;
+        triggerStockNotice(`Only ${existing.stock} ${existing.unit} available in stock for ${existing.name}.`);
+      }
     }
     if (nextQty <= 0) {
       setCart((prev) => prev.filter((i) => i.productId !== productId));
@@ -414,17 +425,19 @@ export default function App() {
     if (!existing) return;
 
     let finalVal = cleanVal;
-    if (field === 'quantity') {
-      const maxQty = Math.max(0, Number((existing.stock - existing.freeQuantity).toFixed(2)));
-      if (finalVal > maxQty) {
-        finalVal = maxQty;
-        triggerStockNotice(`Only ${existing.stock} ${existing.unit} available in stock for ${existing.name}.`);
-      }
-    } else if (field === 'freeQuantity') {
-      const maxFree = Math.max(0, Number((existing.stock - existing.quantity).toFixed(2)));
-      if (finalVal > maxFree) {
-        finalVal = maxFree;
-        triggerStockNotice(`Total Qty + Free Qty cannot exceed ${existing.stock} ${existing.unit} for ${existing.name}.`);
+    if (enforceStockLimit) {
+      if (field === 'quantity') {
+        const maxQty = Math.max(0, Number((existing.stock - existing.freeQuantity).toFixed(2)));
+        if (finalVal > maxQty) {
+          finalVal = maxQty;
+          triggerStockNotice(`Only ${existing.stock} ${existing.unit} available in stock for ${existing.name}.`);
+        }
+      } else if (field === 'freeQuantity') {
+        const maxFree = Math.max(0, Number((existing.stock - existing.quantity).toFixed(2)));
+        if (finalVal > maxFree) {
+          finalVal = maxFree;
+          triggerStockNotice(`Total Qty + Free Qty cannot exceed ${existing.stock} ${existing.unit} for ${existing.name}.`);
+        }
       }
     }
 
@@ -496,14 +509,16 @@ export default function App() {
       return;
     }
 
-    const overStockItem = validLines.find(
-      (i) => i.stock <= 0 || Number((i.quantity + i.freeQuantity).toFixed(2)) > i.stock,
-    );
-    if (overStockItem) {
-      setSubmitError(
-        `${overStockItem.name} exceeds available stock (${overStockItem.stock} ${overStockItem.unit}).`,
+    if (enforceStockLimit) {
+      const overStockItem = validLines.find(
+        (i) => i.stock <= 0 || Number((i.quantity + i.freeQuantity).toFixed(2)) > i.stock,
       );
-      return;
+      if (overStockItem) {
+        setSubmitError(
+          `${overStockItem.name} exceeds available stock (${overStockItem.stock} ${overStockItem.unit}).`,
+        );
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -542,6 +557,7 @@ export default function App() {
       setEditingOrder(null);
       setWasEditedSuccess(editedMode);
       setSavedSuccessOrder(savedOrder);
+      setOrderType('ESTIMATION');
       setCart([]);
       setNotes('');
       loadOrders();
@@ -575,14 +591,22 @@ export default function App() {
       {/* Top App Bar */}
       <header className="bg-gradient-to-r from-[#1B2358] to-[#26327C] text-white px-4 py-2.5 flex items-center justify-between shadow-md shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src={settings?.logoImage || mrsWhiteLogo}
-            alt={settings?.shopName || 'Orders'}
-            className="h-9 w-auto object-contain shrink-0 drop-shadow-sm select-none rounded-lg"
-          />
+          {settings?.logoImage ? (
+            <img
+              src={settings.logoImage}
+              alt={settings?.shopName || 'Sri Sai Sweets & Snacks'}
+              className="h-9 w-auto object-contain shrink-0 drop-shadow-sm select-none rounded-lg"
+            />
+          ) : (
+            <div className="w-9 h-9 bg-white rounded-xl flex items-center justify-center shadow-md shrink-0 select-none">
+              <span className="text-[#2563EB] font-extrabold text-sm tracking-tighter leading-none">
+                P<span className="text-amber-500">O</span>S
+              </span>
+            </div>
+          )}
           <div className="min-w-0">
             <div className="text-sm font-black tracking-wide leading-tight truncate uppercase">
-              {settings?.shopName || 'FIELD ORDERS'}
+              {settings?.shopName || 'SRI SAI SWEETS & SNACKS'}
             </div>
             <div className="text-[11px] text-indigo-200 font-medium truncate">
               Hi, {user?.name || user?.username || 'User'}
@@ -798,10 +822,12 @@ export default function App() {
                 const rate = resolveProductRate(product);
                 const stock = getEffectiveStock(product);
                 const isOutOfStock = stock <= 0;
+                const blockOutOfStock = enforceStockLimit && isOutOfStock;
                 const unit = product.unit?.shortCode || product.unit?.name || 'Nos';
-                const atMaxStock = cartItem
-                  ? Number((cartItem.quantity + cartItem.freeQuantity).toFixed(2)) >= stock
-                  : false;
+                const atMaxStock =
+                  enforceStockLimit && cartItem
+                    ? Number((cartItem.quantity + cartItem.freeQuantity).toFixed(2)) >= stock
+                    : false;
 
                 return (
                   <div
@@ -837,7 +863,7 @@ export default function App() {
                         ₹ {rate.toFixed(2)}
                       </div>
 
-                      {isOutOfStock ? (
+                      {blockOutOfStock ? (
                         <button
                           type="button"
                           disabled
@@ -868,7 +894,7 @@ export default function App() {
                             type="number"
                             step="0.01"
                             min="0"
-                            max={Math.max(0, stock - cartItem.freeQuantity)}
+                            max={enforceStockLimit ? Math.max(0, stock - cartItem.freeQuantity) : undefined}
                             placeholder="0"
                             value={cartItem.quantity === 0 ? '' : cartItem.quantity}
                             onChange={(e) => {
@@ -1087,7 +1113,7 @@ export default function App() {
                           type="number"
                           step="0.01"
                           min="0"
-                          max={Math.max(0, item.stock - item.freeQuantity)}
+                          max={enforceStockLimit ? Math.max(0, item.stock - item.freeQuantity) : undefined}
                           placeholder="0"
                           value={item.quantity === 0 ? '' : item.quantity}
                           onChange={(e) => {
@@ -1105,7 +1131,7 @@ export default function App() {
                           type="number"
                           step="0.01"
                           min="0"
-                          max={Math.max(0, item.stock - item.quantity)}
+                          max={enforceStockLimit ? Math.max(0, item.stock - item.quantity) : undefined}
                           placeholder="0"
                           value={item.freeQuantity === 0 ? '' : item.freeQuantity}
                           onChange={(e) => {
@@ -1197,7 +1223,15 @@ export default function App() {
       {/* Save Success Overlay */}
       {savedSuccessOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-5">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setSavedSuccessOrder(null)}
+              aria-label="Close"
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center absolute right-4 top-4 active:scale-95"
+            >
+              <X size={16} />
+            </button>
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 size={36} />
             </div>
@@ -1235,44 +1269,19 @@ export default function App() {
                 {successPdfError}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={busySuccessPdf !== null}
-                onClick={() => handleSuccessPdfAction('save')}
-                className="w-full py-2.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 disabled:opacity-60 text-[#1B2358] border border-indigo-200 font-bold text-xs whitespace-nowrap flex items-center justify-center gap-1.5 active:scale-95"
-              >
-                {busySuccessPdf === 'save' ? (
-                  <Loader2 size={13} className="shrink-0 animate-spin" />
-                ) : (
-                  <Download size={13} className="shrink-0" />
-                )}
-                {busySuccessPdf === 'save' ? 'Preparing...' : 'Order Copy PDF'}
-              </button>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
                 disabled={busySuccessPdf !== null}
                 onClick={() => handleSuccessPdfAction('share')}
-                className="w-full py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs whitespace-nowrap flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
+                className="w-full py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs whitespace-nowrap flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
               >
                 {busySuccessPdf === 'share' ? (
-                  <Loader2 size={13} className="shrink-0 animate-spin" />
+                  <Loader2 size={14} className="shrink-0 animate-spin" />
                 ) : (
-                  <Share2 size={13} className="shrink-0" />
+                  <Share2 size={14} className="shrink-0" />
                 )}
                 {busySuccessPdf === 'share' ? 'Sharing...' : 'Share PDF'}
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setSavedSuccessOrder(null);
-                  setActiveTab('orders');
-                }}
-                className="py-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs"
-              >
-                View Orders
               </button>
               <button
                 type="button"
@@ -1280,8 +1289,9 @@ export default function App() {
                   setSavedSuccessOrder(null);
                   setActiveTab('entry');
                 }}
-                className="py-3 rounded-xl bg-[#1B2358] text-white font-bold text-xs"
+                className="w-full py-3 px-3 rounded-xl bg-[#1B2358] hover:bg-[#242F75] text-white font-bold text-xs whitespace-nowrap flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
               >
+                <Plus size={14} className="shrink-0" />
                 New Order
               </button>
             </div>

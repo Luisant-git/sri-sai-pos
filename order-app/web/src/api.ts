@@ -1,13 +1,21 @@
 export const DEFAULT_API_URL =
-  (import.meta as any).env?.VITE_API_URL || 'http://localhost:3000';
+  (import.meta as any).env?.VITE_API_URL || 'https://srisai-pos.api.luisant.tech';
 
-const API_URL_KEY = 'mw_order_api_url';
-const TOKEN_KEY = 'mw_order_token';
-const USER_KEY = 'mw_order_user';
+const API_URL_KEY = 'srisai_order_api_url';
+const TOKEN_KEY = 'srisai_order_token';
+const USER_KEY = 'srisai_order_user';
+const LEGACY_API_URLS = new Set([
+  'http://localhost:3000',
+  'https://mrswhite-pos.api.luisant.tech',
+]);
 
 export function getApiUrl(): string {
   const saved = localStorage.getItem(API_URL_KEY);
-  return (saved && saved.trim() ? saved.trim() : DEFAULT_API_URL).replace(/\/+$/, '');
+  const cleanSaved = saved ? saved.trim().replace(/\/+$/, '') : '';
+  if (!cleanSaved || LEGACY_API_URLS.has(cleanSaved)) {
+    return DEFAULT_API_URL.replace(/\/+$/, '');
+  }
+  return cleanSaved;
 }
 
 export function setApiUrl(url: string) {

@@ -135,6 +135,11 @@ export class OrdersService {
         createOrderDto.paymentType,
       );
 
+      const parsedDate = createOrderDto.date ? new Date(createOrderDto.date) : new Date();
+      const validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+      const orderType = createOrderDto.orderType === 'ESTIMATION' ? 'ESTIMATION' : 'SALE';
+      const shouldDeductStock = orderType === 'SALE';
+
       for (const item of createOrderDto.items) {
         const prod = await tx.product.findUnique({
           where: { id: Number(item.productId) },
@@ -147,16 +152,12 @@ export class OrdersService {
         if (totalQtyOut <= 0) {
           throw new BadRequestException(`Quantity must be greater than 0 for ${prod.name}.`);
         }
-        if (Number(prod.currentStock) < totalQtyOut) {
+        if (shouldDeductStock && Number(prod.currentStock) < totalQtyOut) {
           throw new BadRequestException(
             `Insufficient stock for ${prod.name}. Available: ${Number(prod.currentStock)}`,
           );
         }
       }
-
-      const parsedDate = createOrderDto.date ? new Date(createOrderDto.date) : new Date();
-      const validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
-      const orderType = createOrderDto.orderType === 'ESTIMATION' ? 'ESTIMATION' : 'SALE';
 
       const order = await tx.order.create({
         data: {
@@ -168,7 +169,7 @@ export class OrdersService {
           paymentModeId: resolvedPaymentModeId,
           orderType,
           status: 'Pending',
-          stockDeducted: true,
+          stockDeducted: shouldDeductStock,
           subtotal: Number(createOrderDto.subtotal) || 0,
           discount: Number(createOrderDto.discount) || 0,
           tax: Number(createOrderDto.tax) || 0,
@@ -198,25 +199,27 @@ export class OrdersService {
         },
       });
 
-      // Immediately reduce product stock and record stock ledger entry on order creation
-      for (const item of createOrderDto.items) {
-        const prodId = Number(item.productId);
-        const totalQtyOut = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
-        const updatedProduct = await tx.product.update({
-          where: { id: prodId },
-          data: { currentStock: { decrement: totalQtyOut } },
-        });
-        await tx.stockTransaction.create({
-          data: {
-            date: validDate,
-            productId: prodId,
-            type: TransactionType.ORDER,
-            quantityIn: 0,
-            quantityOut: totalQtyOut,
-            balance: updatedProduct.currentStock,
-            reference: order.orderNo,
-          },
-        });
+      // Immediately reduce product stock and record stock ledger entry for SALE orders only
+      if (shouldDeductStock) {
+        for (const item of createOrderDto.items) {
+          const prodId = Number(item.productId);
+          const totalQtyOut = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
+          const updatedProduct = await tx.product.update({
+            where: { id: prodId },
+            data: { currentStock: { decrement: totalQtyOut } },
+          });
+          await tx.stockTransaction.create({
+            data: {
+              date: validDate,
+              productId: prodId,
+              type: TransactionType.ORDER,
+              quantityIn: 0,
+              quantityOut: totalQtyOut,
+              balance: updatedProduct.currentStock,
+              reference: order.orderNo,
+            },
+          });
+        }
       }
 
       return tx.order.findUnique({
@@ -353,7 +356,10 @@ export class OrdersService {
         }
       }
 
-      // 2. Validate new item quantities against restored stock
+      const orderType = updateOrderDto.orderType === 'ESTIMATION' ? 'ESTIMATION' : 'SALE';
+      const shouldDeductStock = orderType === 'SALE';
+
+      // 2. Validate new item quantities against restored stock (for SALE orders)
       for (const item of updateOrderDto.items) {
         const prod = await tx.product.findUnique({
           where: { id: Number(item.productId) },
@@ -366,7 +372,7 @@ export class OrdersService {
         if (totalQtyOut <= 0) {
           throw new BadRequestException(`Quantity must be greater than 0 for ${prod.name}.`);
         }
-        if (Number(prod.currentStock) < totalQtyOut) {
+        if (shouldDeductStock && Number(prod.currentStock) < totalQtyOut) {
           throw new BadRequestException(
             `Insufficient stock for ${prod.name}. Available: ${Number(prod.currentStock)}`,
           );
@@ -379,7 +385,6 @@ export class OrdersService {
         updateOrderDto.paymentModeId,
         updateOrderDto.paymentType,
       );
-      const orderType = updateOrderDto.orderType === 'ESTIMATION' ? 'ESTIMATION' : 'SALE';
 
       // 3. Replace items and update order header
       await tx.orderItem.deleteMany({ where: { orderId: id } });
@@ -390,7 +395,7 @@ export class OrdersService {
           customerId: resolvedCustomerId,
           paymentModeId: resolvedPaymentModeId,
           orderType,
-          stockDeducted: true,
+          stockDeducted: shouldDeductStock,
           subtotal: Number(updateOrderDto.subtotal) || 0,
           discount: Number(updateOrderDto.discount) || 0,
           tax: Number(updateOrderDto.tax) || 0,
@@ -420,25 +425,27 @@ export class OrdersService {
         },
       });
 
-      // 4. Deduct updated quantities & record StockTransaction
-      for (const item of updateOrderDto.items) {
-        const prodId = Number(item.productId);
-        const totalQtyOut = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
-        const decrementedProd = await tx.product.update({
-          where: { id: prodId },
-          data: { currentStock: { decrement: totalQtyOut } },
-        });
-        await tx.stockTransaction.create({
-          data: {
-            date: new Date(),
-            productId: prodId,
-            type: TransactionType.ORDER,
-            quantityIn: 0,
-            quantityOut: totalQtyOut,
-            balance: decrementedProd.currentStock,
-            reference: `${existing.orderNo}-EDIT`,
-          },
-        });
+      // 4. Deduct updated quantities & record StockTransaction for SALE orders only
+      if (shouldDeductStock) {
+        for (const item of updateOrderDto.items) {
+          const prodId = Number(item.productId);
+          const totalQtyOut = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
+          const decrementedProd = await tx.product.update({
+            where: { id: prodId },
+            data: { currentStock: { decrement: totalQtyOut } },
+          });
+          await tx.stockTransaction.create({
+            data: {
+              date: new Date(),
+              productId: prodId,
+              type: TransactionType.ORDER,
+              quantityIn: 0,
+              quantityOut: totalQtyOut,
+              balance: decrementedProd.currentStock,
+              reference: `${existing.orderNo}-EDIT`,
+            },
+          });
+        }
       }
 
       return updated;
