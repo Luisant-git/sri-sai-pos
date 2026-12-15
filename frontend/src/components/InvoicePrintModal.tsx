@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Printer, Loader2, QrCode, Download, Share2, X } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { dataUrlToBlob, sanitizeFileNamePart, shareOrDownloadFile } from '../utils/shareFile';
+import { cleanSettingText, hasRichTextContent } from '../utils/settingsDisplay';
 
 const numberToWords = (num: number, isIndian: boolean = true): string => {
   const value = Math.abs(Number(num) || 0);
@@ -161,8 +162,21 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
   const invoiceNo = sale?.estimationNo || sale?.invoiceNo || '';
   const showPaymentInfo = !isEstimation || (sale?.stockMaintained ?? settings?.estimationStockMaintain);
   const activeUpiId = isEstimation
-    ? settings?.estimationUpiId
-    : settings?.upiId;
+    ? cleanSettingText(settings?.estimationUpiId)
+    : cleanSettingText(settings?.upiId);
+  const shopName = cleanSettingText(settings?.shopName) || 'POS Suite 360';
+  const invoiceTitle = cleanSettingText(settings?.invoiceTitle);
+  const shopAddress = cleanSettingText(settings?.shopAddress);
+  const shopCityLine = [settings?.city, settings?.state, settings?.country].map(cleanSettingText).filter(Boolean).join(', ');
+  const shopPhone = cleanSettingText(settings?.phone);
+  const shopEmail = cleanSettingText(settings?.email);
+  const shopGstin = cleanSettingText(settings?.gstin);
+  const logoImage = cleanSettingText(settings?.logoImage);
+  const signatureImage = cleanSettingText(settings?.signatureImage);
+  const jurisdiction = cleanSettingText(settings?.jurisdiction);
+  const hasTerms = hasRichTextContent(settings?.invoiceNotes);
+  const driverPhone = cleanSettingText(sale?.user?.driverPhone);
+  const salesPersonPhone = cleanSettingText(sale?.user?.salesPersonPhone);
 
   useEffect(() => {
     if (autoPrint && !isLoading && sale) {
@@ -392,7 +406,10 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
     });
   }
   const taxBreakdownRows = Array.from(taxBreakdownMap.values()).sort((a, b) => a.rate - b.rate);
-  const hasBankDetails = Boolean(settings?.bankName || settings?.bankAccountNo || settings?.bankBranchIfsc);
+  const bankName = cleanSettingText(settings?.bankName);
+  const bankAccountNo = cleanSettingText(settings?.bankAccountNo);
+  const bankBranchIfsc = cleanSettingText(settings?.bankBranchIfsc);
+  const hasBankDetails = Boolean(bankName || bankAccountNo || bankBranchIfsc);
 
   const handleWhatsApp = async () => {
     setIsSharing(true);
@@ -415,9 +432,9 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       };
 
       // Logo (use preloaded data URL synchronously so Windows Share keeps its user gesture)
-      if (settings?.logoImage) {
+      if (logoImage) {
         const maxW = 50, maxH = 20;
-        const cached = preloadedLogoRef.current?.src === settings.logoImage ? preloadedLogoRef.current : null;
+        const cached = preloadedLogoRef.current?.src === logoImage ? preloadedLogoRef.current : null;
         if (cached) {
           try {
             const ratio = Math.min(maxW / (cached.width || 100), maxH / (cached.height || 40));
@@ -429,13 +446,13 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
         }
       }
 
-      addText((settings?.shopName || 'POS Suite 360').toUpperCase(), col, y, { size: 14, bold: true, color: '#04325E' }); y += 7;
-      if (settings?.invoiceTitle) { addText(settings.invoiceTitle, col, y, { size: 10, color: '#1A63A8' }); y += 5; }
-      if (settings?.shopAddress) { addText(settings.shopAddress, col, y, { size: 9, color: '#475569' }); y += 5; }
-      const cityLine = [settings?.city, settings?.state, settings?.country].filter(Boolean).join(', ');
-      if (cityLine) { addText(cityLine, col, y, { size: 9, bold: true, color: '#475569' }); y += 5; }
-      if (settings?.phone) { addText(`Tel: ${settings.phone}`, col, y, { size: 9, color: '#475569' }); y += 5; }
-      if (settings?.gstin) { addText(`GSTIN: ${settings.gstin}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+      addText(shopName.toUpperCase(), col, y, { size: 14, bold: true, color: '#04325E' }); y += 7;
+      if (invoiceTitle) { addText(invoiceTitle, col, y, { size: 10, color: '#1A63A8' }); y += 5; }
+      if (shopAddress) { addText(shopAddress, col, y, { size: 9, color: '#475569' }); y += 5; }
+      if (shopCityLine) { addText(shopCityLine, col, y, { size: 9, bold: true, color: '#475569' }); y += 5; }
+      if (shopPhone) { addText(`Tel: ${shopPhone}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+      if (shopEmail) { addText(`Email: ${shopEmail}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+      if (shopGstin) { addText(`GSTIN: ${shopGstin}`, col, y, { size: 9, color: '#475569' }); y += 5; }
 
       // Invoice label top-right
       addText(isEstimation ? 'BILL' : 'TAX INVOICE', W - margin, margin + 4, { size: 16, bold: true, color: '#1A63A8', align: 'right' });
@@ -474,6 +491,8 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
         [isEstimation ? 'Est No:' : 'Invoice No:', `#${invoiceNo}`],
         ['Invoice Date:', date],
         ...(sellerPan ? [['PAN No:', sellerPan] as [string, string]] : []),
+        ...(driverPhone ? [['Driver Phone:', driverPhone] as [string, string]] : []),
+        ...(salesPersonPhone ? [['Sales Person Phone:', salesPersonPhone] as [string, string]] : []),
         ['Payment:', sale?.paymentMode?.name || 'Cash'],
       ];
       if (Number(sale?.customer?.openingBalance) > 0) {
@@ -600,23 +619,23 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
         doc.setFontSize(8); doc.setFont('helvetica', 'bold'); doc.setTextColor('#1A63A8');
         doc.text("COMPANY'S BANK DETAILS", col, ly); ly += 4.5;
         doc.setFontSize(7.5); doc.setTextColor('#1e293b');
-        if (settings?.bankName) {
+        if (bankName) {
           doc.setFont('helvetica', 'bold'); doc.text('Bank Name: ', col, ly);
-          doc.setFont('helvetica', 'normal'); doc.text(settings.bankName, col + 26, ly); ly += 4;
+          doc.setFont('helvetica', 'normal'); doc.text(bankName, col + 26, ly); ly += 4;
         }
-        if (settings?.bankAccountNo) {
+        if (bankAccountNo) {
           doc.setFont('helvetica', 'bold'); doc.text('Account No: ', col, ly);
-          doc.setFont('helvetica', 'normal'); doc.text(settings.bankAccountNo, col + 26, ly); ly += 4;
+          doc.setFont('helvetica', 'normal'); doc.text(bankAccountNo, col + 26, ly); ly += 4;
         }
-        if (settings?.bankBranchIfsc) {
+        if (bankBranchIfsc) {
           doc.setFont('helvetica', 'bold'); doc.text('Branch & IFSC: ', col, ly);
-          doc.setFont('helvetica', 'normal'); doc.text(settings.bankBranchIfsc, col + 26, ly); ly += 4;
+          doc.setFont('helvetica', 'normal'); doc.text(bankBranchIfsc, col + 26, ly); ly += 4;
         }
         ly += 3;
       }
 
-      const rawNotes = (settings?.invoiceNotes ?? '1. Goods once sold cannot be taken back or exchanged.<br/>2. Subject to Salem jurisdiction.');
-      if (rawNotes) {
+      if (hasTerms) {
+        const rawNotes = settings?.invoiceNotes || '';
         doc.setFontSize(8); doc.setFont('helvetica', 'bold'); doc.setTextColor('#1A63A8');
         doc.text('TERMS & CONDITIONS', col, ly); ly += 4.5;
         const cleanNotes = rawNotes
@@ -723,10 +742,10 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
         } catch { /* skip QR if canvas fails */ }
       }
 
-      if (!isEstimation) {
+      if (!isEstimation && signatureImage) {
         const sigY = Math.min(bottomBlockY + 2, 260);
         doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.setTextColor('#1e293b');
-        doc.text(`For ${(settings?.shopName || 'POS Suite 360').toUpperCase()}`, W - margin, sigY, { align: 'right' });
+        doc.text(`For ${shopName.toUpperCase()}`, W - margin, sigY, { align: 'right' });
         doc.setDrawColor('#94a3b8'); doc.setLineWidth(0.3);
         doc.line(W - margin - 45, sigY + 14, W - margin, sigY + 14);
         doc.setFontSize(8); doc.setTextColor('#475569');
@@ -735,8 +754,8 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
 
       // Footer
       doc.setFontSize(7.5); doc.setFont('helvetica', 'bold'); doc.setTextColor('#64748b');
-      if (settings?.jurisdiction) {
-        doc.text(settings.jurisdiction.toUpperCase(), W / 2, 283, { align: 'center' });
+      if (jurisdiction) {
+        doc.text(jurisdiction.toUpperCase(), W / 2, 283, { align: 'center' });
       }
       doc.setFont('helvetica', 'normal'); doc.setTextColor('#94a3b8');
       doc.text(`This is a computer generated invoice | Thank you for partnering with ${settings?.shopName || 'POS Suite 360'}!`, W / 2, 288, { align: 'center' });
@@ -1038,13 +1057,14 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
   const ThermalContent = () => (
     <div className="w-full bg-white text-black text-[11px] p-2" style={{ fontFamily: 'monospace', maxWidth: '80mm' }}>
       <div className="text-center mb-2">
-        {settings?.logoImage && <img src={settings.logoImage} alt="Logo" className="h-10 mx-auto mb-1 object-contain" />}
-        <p className="font-bold text-[13px] uppercase">{settings?.shopName || 'POS Suite 360'}</p>
-        {settings?.invoiceTitle && <p className="text-[10px]">{settings.invoiceTitle}</p>}
-        {settings?.shopAddress && <p className="text-[10px]">{settings.shopAddress}</p>}
-        {[settings?.city, settings?.state].filter(Boolean).length > 0 && <p className="text-[10px]">{[settings?.city, settings?.state].filter(Boolean).join(', ')}</p>}
-        {settings?.phone && <p className="text-[10px]">Tel: {settings.phone}</p>}
-        {settings?.gstin && <p className="text-[10px]">GSTIN: {settings.gstin}</p>}
+        {logoImage && <img src={logoImage} alt="Logo" className="h-10 mx-auto mb-1 object-contain" />}
+        <p className="font-bold text-[13px] uppercase">{shopName}</p>
+        {invoiceTitle && <p className="text-[10px]">{invoiceTitle}</p>}
+        {shopAddress && <p className="text-[10px]">{shopAddress}</p>}
+        {shopCityLine && <p className="text-[10px]">{shopCityLine}</p>}
+        {shopPhone && <p className="text-[10px]">Tel: {shopPhone}</p>}
+        {shopEmail && <p className="text-[10px]">Email: {shopEmail}</p>}
+        {shopGstin && <p className="text-[10px]">GSTIN: {shopGstin}</p>}
       </div>
       <div className="border-t border-dashed border-black my-1" />
       <div className="text-[10px] mb-1">
@@ -1052,6 +1072,8 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
         <p>Date: {date}</p>
         {sale?.customer?.name !== 'Cash Customer' && <p>Customer: {customerName}</p>}
         {sale?.customer?.phone && sale?.customer?.name !== 'Cash Customer' && <p>Phone: {sale.customer.phone}</p>}
+        {driverPhone && <p>Driver Ph: {driverPhone}</p>}
+        {salesPersonPhone && <p>Sales Ph: {salesPersonPhone}</p>}
         <p>Payment: {sale?.paymentMode?.name || 'Cash'}</p>
       </div>
       <div className="border-t border-dashed border-black my-1" />
@@ -1123,20 +1145,25 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       {/* Header */}
       <div className={`print-avoid-break flex justify-between items-start gap-3 ${isA5 ? 'mb-2 sm:mb-3 print:mb-1.5' : 'mb-3 sm:mb-5 print:mb-2'}`}>
         <div className="flex items-start gap-3 sm:gap-4 print:gap-3">
-          {settings?.logoImage && (
-            <img src={settings.logoImage} alt="Logo" className={`${isA5 ? 'max-h-10 max-w-[70px] print:max-h-9' : 'max-h-16 sm:max-h-20 max-w-[110px] sm:max-w-[150px] print:max-h-14 print:max-w-[120px]'} w-auto h-auto object-contain object-left shrink-0`} />
+          {logoImage && (
+            <img src={logoImage} alt="Logo" className={`${isA5 ? 'max-h-10 max-w-[70px] print:max-h-9' : 'max-h-16 sm:max-h-20 max-w-[110px] sm:max-w-[150px] print:max-h-14 print:max-w-[120px]'} w-auto h-auto object-contain object-left shrink-0`} />
           )}
           <div>
-            <h1 className={`${isA5 ? 'text-sm sm:text-base print:text-sm' : settings?.logoImage ? 'text-base sm:text-xl print:text-lg' : 'text-xl sm:text-2xl print:text-xl'} font-bold text-[#04325E] uppercase tracking-tight leading-snug`}>{settings?.shopName || 'POS Suite 360'}</h1>
-            {settings?.invoiceTitle && <p className={`text-[#1A63A8] font-bold ${isA5 ? 'text-[8px] sm:text-[9px]' : 'text-xs sm:text-sm print:text-xs'} mt-0.5`}>{settings.invoiceTitle}</p>}
-            <div className={`${isA5 ? 'mt-1 text-[8px]' : 'mt-1 sm:mt-1.5 text-[10px] sm:text-xs print:mt-1 print:text-[10px]'} text-slate-700 leading-relaxed print:leading-snug`}>
-              {settings?.shopAddress && <p>{settings.shopAddress}</p>}
-              <p className="font-semibold text-slate-700">{[settings?.city, settings?.state, settings?.country].filter(Boolean).join(', ')}</p>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
-                {settings?.phone && <span>Tel: <strong className="text-slate-800">{settings.phone}</strong></span>}
-                {settings?.gstin && <span>GSTIN: <strong className="text-slate-800">{settings.gstin}</strong></span>}
+            <h1 className={`${isA5 ? 'text-sm sm:text-base print:text-sm' : logoImage ? 'text-base sm:text-xl print:text-lg' : 'text-xl sm:text-2xl print:text-xl'} font-bold text-[#04325E] uppercase tracking-tight leading-snug`}>{shopName}</h1>
+            {invoiceTitle && <p className={`text-[#1A63A8] font-bold ${isA5 ? 'text-[8px] sm:text-[9px]' : 'text-xs sm:text-sm print:text-xs'} mt-0.5`}>{invoiceTitle}</p>}
+            {(shopAddress || shopCityLine || shopPhone || shopEmail || shopGstin) && (
+              <div className={`${isA5 ? 'mt-1 text-[8px]' : 'mt-1 sm:mt-1.5 text-[10px] sm:text-xs print:mt-1 print:text-[10px]'} text-slate-700 leading-relaxed print:leading-snug`}>
+                {shopAddress && <p>{shopAddress}</p>}
+                {shopCityLine && <p className="font-semibold text-slate-700">{shopCityLine}</p>}
+                {(shopPhone || shopEmail || shopGstin) && (
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                    {shopPhone && <span>Tel: <strong className="text-slate-800">{shopPhone}</strong></span>}
+                    {shopEmail && <span>Email: <strong className="text-slate-800">{shopEmail}</strong></span>}
+                    {shopGstin && <span>GSTIN: <strong className="text-slate-800">{shopGstin}</strong></span>}
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </div>
         </div>
         <div className="text-right shrink-0">
@@ -1173,6 +1200,18 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
               <>
                 <span className="font-bold text-slate-600">PAN No:</span>
                 <span className="text-slate-800 font-semibold uppercase">{sellerPan}</span>
+              </>
+            )}
+            {driverPhone && (
+              <>
+                <span className="font-bold text-slate-600">Driver Phone:</span>
+                <span className="text-slate-800 font-semibold">{driverPhone}</span>
+              </>
+            )}
+            {salesPersonPhone && (
+              <>
+                <span className="font-bold text-slate-600">Sales Person Phone:</span>
+                <span className="text-slate-800 font-semibold">{salesPersonPhone}</span>
               </>
             )}
             <span className="font-bold text-slate-600">Payment Mode:</span>
@@ -1270,43 +1309,51 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       </div>
 
       {/* Totals & Left Details Grid */}
-      <div className={`print-avoid-break grid gap-3 ${isA5 ? 'grid-cols-[1fr_165px] mb-2 print:gap-2 print:mb-1.5' : 'grid-cols-1 sm:grid-cols-[1fr_320px] print:grid-cols-[1fr_290px] sm:gap-5 print:gap-3 mb-3 print:mb-2'}`}>
+      <div className={`print-avoid-break grid gap-3 ${
+        (hasBankDetails || hasTerms)
+          ? (isA5 ? 'grid-cols-[1fr_165px] mb-2 print:gap-2 print:mb-1.5' : 'grid-cols-1 sm:grid-cols-[1fr_320px] print:grid-cols-[1fr_290px] sm:gap-5 print:gap-3 mb-3 print:mb-2')
+          : (isA5 ? 'grid-cols-[165px] justify-end mb-2 print:mb-1.5' : 'grid-cols-1 sm:grid-cols-[320px] print:grid-cols-[290px] sm:justify-end print:justify-end mb-3 print:mb-2')
+      }`}>
         {/* Left: Bank Details + Terms */}
+        {(hasBankDetails || hasTerms) && (
         <div className="flex flex-col gap-2 print:gap-1.5 order-2 sm:order-1 print:order-1">
           {hasBankDetails && (
             <div className={`bg-slate-50 border border-slate-200/80 rounded-lg ${isA5 ? 'p-2 print:p-1.5' : 'p-2.5 sm:p-3 print:p-2'}`}>
               <h3 className="text-[9px] font-bold text-[#1A63A8] uppercase tracking-widest mb-1 print:mb-0.5">Company&apos;s Bank Details</h3>
               <div className={`grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 ${isA5 ? 'text-[8px] print:text-[7.5px]' : 'text-[10px] sm:text-[11px] print:text-[9.5px]'} text-slate-700`}>
-                {settings?.bankName && (
+                {bankName && (
                   <>
                     <span className="font-bold text-slate-600">Bank Name:</span>
-                    <span className="font-semibold text-slate-900">{settings.bankName}</span>
+                    <span className="font-semibold text-slate-900">{bankName}</span>
                   </>
                 )}
-                {settings?.bankAccountNo && (
+                {bankAccountNo && (
                   <>
                     <span className="font-bold text-slate-600">Account No:</span>
-                    <span className="font-semibold text-slate-900">{settings.bankAccountNo}</span>
+                    <span className="font-semibold text-slate-900">{bankAccountNo}</span>
                   </>
                 )}
-                {settings?.bankBranchIfsc && (
+                {bankBranchIfsc && (
                   <>
                     <span className="font-bold text-slate-600">Branch &amp; IFSC Code:</span>
-                    <span className="font-semibold text-slate-900">{settings.bankBranchIfsc}</span>
+                    <span className="font-semibold text-slate-900">{bankBranchIfsc}</span>
                   </>
                 )}
               </div>
             </div>
           )}
 
-          <div className={`bg-slate-50 border border-slate-200/80 rounded-lg ${isA5 ? 'p-2 print:p-1.5' : 'p-2.5 sm:p-3 print:p-2'} flex-1 flex flex-col`}>
-            <h3 className="text-[9px] font-bold text-[#1A63A8] uppercase tracking-widest mb-1 print:mb-0.5">Terms &amp; Conditions</h3>
-            <div
-              className={`${isA5 ? 'text-[8px] print:text-[7.5px]' : 'text-[10px] sm:text-[10.5px] print:text-[9.5px]'} text-slate-700 font-medium prose prose-sm max-w-none html-content flex-1`}
-              dangerouslySetInnerHTML={{ __html: (settings?.invoiceNotes !== undefined && settings?.invoiceNotes !== null) ? settings.invoiceNotes : '1. Goods once sold cannot be taken back or exchanged.<br/>2. Subject to Salem jurisdiction.' }}
-            />
-          </div>
+          {hasTerms && (
+            <div className={`bg-slate-50 border border-slate-200/80 rounded-lg ${isA5 ? 'p-2 print:p-1.5' : 'p-2.5 sm:p-3 print:p-2'} flex-1 flex flex-col`}>
+              <h3 className="text-[9px] font-bold text-[#1A63A8] uppercase tracking-widest mb-1 print:mb-0.5">Terms &amp; Conditions</h3>
+              <div
+                className={`${isA5 ? 'text-[8px] print:text-[7.5px]' : 'text-[10px] sm:text-[10.5px] print:text-[9.5px]'} text-slate-700 font-medium prose prose-sm max-w-none html-content flex-1`}
+                dangerouslySetInnerHTML={{ __html: settings?.invoiceNotes || '' }}
+              />
+            </div>
+          )}
         </div>
+        )}
 
         {/* Right: Calculation Summary */}
         <div className="flex flex-col justify-start order-1 sm:order-2 print:order-2">
@@ -1428,6 +1475,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
 
       {/* Bottom Bar & Footer kept together so signature never orphans */}
       <div className="mt-auto print-avoid-break">
+        {((activeUpiId && grandTotal > 0) || (!isEstimation && signatureImage)) && (
         <div className="pt-2 print:pt-1 flex flex-col sm:flex-row print:flex-row justify-between items-stretch sm:items-end print:items-end gap-3">
           <div>
             {activeUpiId && grandTotal > 0 && (
@@ -1435,7 +1483,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
                 <div className="bg-white p-1 rounded border border-slate-200 shadow-sm shrink-0">
                   <QRCodeCanvas
                     id="upi-qr-code-canvas"
-                    value={`upi://pay?pa=${activeUpiId.trim()}&pn=${encodeURIComponent(settings?.shopName || 'Shop')}&tr=${encodeURIComponent(invoiceNo)}&am=${Number(grandTotal).toFixed(2)}&cu=INR`}
+                    value={`upi://pay?pa=${activeUpiId}&pn=${encodeURIComponent(shopName)}&tr=${encodeURIComponent(invoiceNo)}&am=${Number(grandTotal).toFixed(2)}&cu=INR`}
                     size={900}
                     level="M"
                     style={{ width: isA5 ? 40 : 48, height: isA5 ? 40 : 48 }}
@@ -1443,33 +1491,32 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
                 </div>
                 <div>
                   <p className="text-[9px] font-bold text-slate-800 uppercase tracking-widest">Scan to Pay</p>
-                  <p className="text-[8px] text-slate-500 mt-0.5">UPI: {activeUpiId.trim()}</p>
+                  <p className="text-[8px] text-slate-500 mt-0.5">UPI: {activeUpiId}</p>
                 </div>
               </div>
             )}
           </div>
 
-          {!isEstimation && (
+          {!isEstimation && signatureImage && (
             <div className="text-right relative ml-auto">
               <p className={`${isA5 ? 'text-[8px] mb-5 print:mb-4' : 'text-[9px] sm:text-[10px] mb-7 sm:mb-9 print:mb-6'} font-bold text-[#04325E] uppercase`}>
-                For {settings?.shopName || 'POS Suite 360'}
+                For {shopName}
               </p>
-              {settings?.signatureImage && (
-                <img src={settings.signatureImage} alt="Authorised Signature" className={`absolute right-4 object-contain opacity-90 mix-blend-multiply ${isA5 ? 'bottom-4 h-7 print:h-6' : 'bottom-5 h-8 sm:h-9 print:h-7'}`} />
-              )}
+              <img src={signatureImage} alt="Authorised Signature" className={`absolute right-4 object-contain opacity-90 mix-blend-multiply ${isA5 ? 'bottom-4 h-7 print:h-6' : 'bottom-5 h-8 sm:h-9 print:h-7'}`} />
               <div className="inline-block border-t border-slate-400 pt-1 px-4 sm:px-6 min-w-[130px] sm:min-w-[160px]">
                 <p className="text-[8px] sm:text-[9.5px] font-bold text-slate-700 text-center">Authorised Signatory</p>
               </div>
             </div>
           )}
         </div>
+        )}
 
         {/* Footer */}
         <div className={`${isA5 ? 'mt-2 print:mt-1.5' : 'mt-3 sm:mt-4 print:mt-2'} text-center text-[8.5px] sm:text-[9px] print:text-[8px] font-medium text-slate-600 border-t border-slate-200 pt-2 print:pt-1.5 space-y-0.5`}>
-          {settings?.jurisdiction && (
-            <p className="font-bold text-slate-700 uppercase tracking-wide">{settings.jurisdiction}</p>
+          {jurisdiction && (
+            <p className="font-bold text-slate-700 uppercase tracking-wide">{jurisdiction}</p>
           )}
-          <p className="text-slate-500">This is a computer generated invoice | Thank you for partnering with {settings?.shopName || 'POS Suite 360'}!</p>
+          <p className="text-slate-500">This is a computer generated invoice | Thank you for partnering with {shopName}!</p>
         </div>
       </div>
     </div>

@@ -21,6 +21,8 @@ export default function Users() {
     password: '',
     name: '',
     vehicleNo: '',
+    driverPhone: '',
+    salesPersonPhone: '',
     roleId: '' as string | number
   });
 
@@ -51,6 +53,8 @@ export default function Users() {
         password: '',
         name: user.name,
         vehicleNo: user.vehicleNo || '',
+        driverPhone: user.driverPhone || '',
+        salesPersonPhone: user.salesPersonPhone || '',
         roleId: user.roleId
       });
     } else {
@@ -60,6 +64,8 @@ export default function Users() {
         password: '',
         name: '',
         vehicleNo: '',
+        driverPhone: '',
+        salesPersonPhone: '',
         roleId: roles.length > 0 ? roles[0].id : ''
       });
     }
@@ -107,7 +113,10 @@ export default function Users() {
 
   const filteredUsers = users.filter(u =>
     u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.username.toLowerCase().includes(searchTerm.toLowerCase())
+    u.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (u.vehicleNo || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (u.driverPhone || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (u.salesPersonPhone || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -178,11 +187,23 @@ export default function Users() {
                         </div>
                         <div>
                           <div>{user.name}</div>
-                          {user.vehicleNo && (
-                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              {user.vehicleNo}
-                            </span>
-                          )}
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {user.vehicleNo && (
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {user.vehicleNo}
+                              </span>
+                            )}
+                            {user.driverPhone && (
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                Driver: {user.driverPhone}
+                              </span>
+                            )}
+                            {user.salesPersonPhone && (
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                Sales: {user.salesPersonPhone}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -295,6 +316,33 @@ export default function Users() {
                     value={formData.vehicleNo}
                     onChange={(e) => setFormData({ ...formData, vehicleNo: e.target.value })}
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">
+                      Vehicle Driver Phone <span className="text-gray-400 font-normal text-xs">(Optional)</span>
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="Driver phone number"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white transition-colors"
+                      value={formData.driverPhone}
+                      onChange={(e) => setFormData({ ...formData, driverPhone: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">
+                      Sales Person Phone <span className="text-gray-400 font-normal text-xs">(Optional)</span>
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="Sales person phone"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 focus:bg-white transition-colors"
+                      value={formData.salesPersonPhone}
+                      onChange={(e) => setFormData({ ...formData, salesPersonPhone: e.target.value })}
+                    />
+                  </div>
                 </div>
 
                 <div>

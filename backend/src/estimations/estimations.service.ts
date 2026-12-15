@@ -205,7 +205,7 @@ export class EstimationsService {
       include: {
         customer: true,
         paymentMode: true,
-        user: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true, vehicleNo: true, driverPhone: true, salesPersonPhone: true } },
         items: {
           include: {
             product: {
@@ -228,7 +228,7 @@ export class EstimationsService {
       include: {
         customer: true,
         paymentMode: true,
-        user: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true, vehicleNo: true, driverPhone: true, salesPersonPhone: true } },
         items: {
           include: {
             product: {

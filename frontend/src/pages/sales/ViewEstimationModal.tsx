@@ -8,6 +8,7 @@ import InvoicePrintModal from '../../components/InvoicePrintModal';
 import jsPDF from 'jspdf';
 import toast from 'react-hot-toast';
 import { sanitizeFileNamePart, shareOrDownloadFile } from '../../utils/shareFile';
+import { cleanSettingText } from '../../utils/settingsDisplay';
 
 interface Props {
   estimationId: number;
@@ -80,23 +81,30 @@ export default function ViewEstimationModal({ estimationId, onClose }: Props) {
       doc.text(String(text ?? ''), x, yp, { maxWidth: opts.maxWidth });
     };
 
-    t(settings?.shopName || 'POS Suite 360', col, y, { size: 16, bold: true, color: '#04325E' }); y += 7;
-    if (settings?.shopAddress) { t(settings.shopAddress, col, y, { size: 9, color: '#475569' }); y += 5; }
-    const cityLine = [settings?.city, settings?.state, settings?.country].filter(Boolean).join(', ');
+    t(cleanSettingText(settings?.shopName) || 'POS Suite 360', col, y, { size: 16, bold: true, color: '#04325E' }); y += 7;
+    if (cleanSettingText(settings?.invoiceTitle)) { t(cleanSettingText(settings?.invoiceTitle), col, y, { size: 10, color: '#1A63A8' }); y += 5; }
+    if (cleanSettingText(settings?.shopAddress)) { t(cleanSettingText(settings?.shopAddress), col, y, { size: 9, color: '#475569' }); y += 5; }
+    const cityLine = [settings?.city, settings?.state, settings?.country].map(cleanSettingText).filter(Boolean).join(', ');
     if (cityLine) { t(cityLine, col, y, { size: 9, bold: true, color: '#475569' }); y += 5; }
-    if (settings?.phone) { t(`Tel: ${settings.phone}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+    if (cleanSettingText(settings?.phone)) { t(`Tel: ${cleanSettingText(settings?.phone)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+    if (cleanSettingText(settings?.email)) { t(`Email: ${cleanSettingText(settings?.email)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+    if (cleanSettingText(settings?.gstin)) { t(`GSTIN: ${cleanSettingText(settings?.gstin)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
     t('BILL', W - margin, margin + 4, { size: 18, bold: true, color: '#1A63A8' });
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor('#334155');
     doc.text(`Est No: #${estNo}`, W - margin, margin + 11, { align: 'right' });
     doc.text(`Date: ${date}`, W - margin, margin + 17, { align: 'right' });
     y += 4; doc.setDrawColor('#e2e8f0'); doc.setLineWidth(0.3); doc.line(col, y, W - margin, y); y += 6;
+    const customerStartY = y;
     t('CUSTOMER', col, y, { size: 8, bold: true, color: '#64748b' }); y += 5;
     t(customerName, col, y, { size: 11, bold: true }); y += 5;
     if (est.customer?.phone) { t(`Phone: ${est.customer.phone}`, col, y, { size: 9, color: '#475569' }); y += 5; }
     if (est.customer?.address) { t(est.customer.address, col, y, { size: 9, color: '#475569', maxWidth: 80 }); y += 5; }
-    t('STATUS', W - margin - 60, margin + 22, { size: 8, bold: true, color: '#64748b' });
-    t(est.status || 'Pending', W - margin - 60, margin + 27, { size: 10, bold: true });
-    y += 4; doc.line(col, y, W - margin, y); y += 6;
+    let ry = customerStartY;
+    t('STATUS', W - margin - 60, ry, { size: 8, bold: true, color: '#64748b' }); ry += 5;
+    t(est.status || 'Pending', W - margin - 60, ry, { size: 10, bold: true }); ry += 5;
+    if (cleanSettingText(est.user?.driverPhone)) { t(`Driver Phone: ${cleanSettingText(est.user?.driverPhone)}`, W - margin - 60, ry, { size: 9, color: '#475569' }); ry += 5; }
+    if (cleanSettingText(est.user?.salesPersonPhone)) { t(`Sales Person Phone: ${cleanSettingText(est.user?.salesPersonPhone)}`, W - margin - 60, ry, { size: 9, color: '#475569' }); ry += 5; }
+    y = Math.max(y, ry) + 4; doc.line(col, y, W - margin, y); y += 6;
     doc.setFillColor('#2D6AA1'); doc.rect(col, y - 4, W - margin * 2, 8, 'F');
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor('#ffffff');
     doc.text('#', col + 2, y + 1); doc.text('Item', col + 10, y + 1);
@@ -227,6 +235,16 @@ export default function ViewEstimationModal({ estimationId, onClose }: Props) {
                   <div className="text-left sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
                     <p className="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-0.5 sm:mb-1">Status</p>
                     <p className="font-bold text-[13px] sm:text-[14px] text-gray-800">{est.status || 'Pending'}</p>
+                    {cleanSettingText(est.user?.driverPhone) && (
+                      <p className="text-[12px] text-gray-600 mt-1">
+                        Driver Phone: <span className="font-semibold text-gray-800">{cleanSettingText(est.user?.driverPhone)}</span>
+                      </p>
+                    )}
+                    {cleanSettingText(est.user?.salesPersonPhone) && (
+                      <p className="text-[12px] text-gray-600 mt-0.5">
+                        Sales Person Phone: <span className="font-semibold text-gray-800">{cleanSettingText(est.user?.salesPersonPhone)}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

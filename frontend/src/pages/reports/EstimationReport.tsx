@@ -13,6 +13,7 @@ import PaginationControls from '../../components/PaginationControls';
 import SearchableSelect from '../../components/SearchableSelect';
 import TableLoader from '../../components/TableLoader';
 import { getEstimationDisplayTotal } from '../../utils/estimationTotal';
+import { cleanSettingText } from '../../utils/settingsDisplay';
 
 const EstimationReport = () => {
   const navigate = useNavigate();
@@ -69,6 +70,8 @@ const EstimationReport = () => {
           estimationNo: e.estimationNo,
           date: e.date ? new Date(e.date).toISOString().split('T')[0] : '-',
           customerName: e.customer?.name || 'Counter Sale',
+          driverPhone: cleanSettingText(e.user?.driverPhone),
+          salesPersonPhone: cleanSettingText(e.user?.salesPersonPhone),
           status: e.status || 'PENDING',
           netPayable: formatCurrency(displayTotal),
           rawTotalAmount: displayTotal,
@@ -82,9 +85,15 @@ const EstimationReport = () => {
     ? estimations.filter((e: any) =>
       e.estimationNo.toLowerCase().includes(quickSearch.toLowerCase()) ||
       e.customerName.toLowerCase().includes(quickSearch.toLowerCase()) ||
+      e.driverPhone.toLowerCase().includes(quickSearch.toLowerCase()) ||
+      e.salesPersonPhone.toLowerCase().includes(quickSearch.toLowerCase()) ||
       e.status.toLowerCase().includes(quickSearch.toLowerCase())
     )
     : estimations;
+
+  const showDriverPhoneCol = estimations.some((e: any) => Boolean(e.driverPhone));
+  const showSalesPhoneCol = estimations.some((e: any) => Boolean(e.salesPersonPhone));
+  const tableColCount = 7 + (showDriverPhoneCol ? 1 : 0) + (showSalesPhoneCol ? 1 : 0);
 
   const totalEstimationAmount = filteredEstimations.reduce((sum: number, est: any) => sum + (Number(est.rawTotalAmount) || 0), 0);
 
@@ -326,6 +335,8 @@ const EstimationReport = () => {
                     'Estimation No': e.estimationNo,
                     'Date': e.date,
                     'Customer Name': e.customerName,
+                    ...(showDriverPhoneCol ? { 'Driver Phone': e.driverPhone || '-' } : {}),
+                    ...(showSalesPhoneCol ? { 'Sales Person Phone': e.salesPersonPhone || '-' } : {}),
                     'Status': e.status,
                     'Total Amount': e.netPayable
                   }));
@@ -333,6 +344,8 @@ const EstimationReport = () => {
                     'Estimation No': '',
                     'Date': '',
                     'Customer Name': '',
+                    ...(showDriverPhoneCol ? { 'Driver Phone': '' } : {}),
+                    ...(showSalesPhoneCol ? { 'Sales Person Phone': '' } : {}),
                     'Status': 'TOTAL:',
                     'Total Amount': formatCurrency(totalEstimationAmount)
                   });
@@ -353,16 +366,27 @@ const EstimationReport = () => {
                     { header: 'Estimation No', dataKey: 'estimationNo' },
                     { header: 'Date', dataKey: 'date' },
                     { header: 'Customer Name', dataKey: 'customerName' },
+                    ...(showDriverPhoneCol ? [{ header: 'Driver Phone', dataKey: 'driverPhoneDisplay' }] : []),
+                    ...(showSalesPhoneCol ? [{ header: 'Sales Person Phone', dataKey: 'salesPersonPhoneDisplay' }] : []),
                     { header: 'Status', dataKey: 'status' },
                     { header: 'Total Amount', dataKey: 'netPayable' },
                   ];
-                  const pdfData = [...filteredEstimations, {
-                    estimationNo: '',
-                    date: '',
-                    customerName: '',
-                    status: 'TOTAL:',
-                    netPayable: formatCurrency(totalEstimationAmount)
-                  }];
+                  const pdfData = [
+                    ...filteredEstimations.map((e: any) => ({
+                      ...e,
+                      driverPhoneDisplay: e.driverPhone || '-',
+                      salesPersonPhoneDisplay: e.salesPersonPhone || '-',
+                    })),
+                    {
+                      estimationNo: '',
+                      date: '',
+                      customerName: '',
+                      driverPhoneDisplay: '',
+                      salesPersonPhoneDisplay: '',
+                      status: 'TOTAL:',
+                      netPayable: formatCurrency(totalEstimationAmount)
+                    }
+                  ];
                   exportTableToPdf(cols, pdfData, `Estimation_Report_${fromDate || 'all'}_to_${toDate || 'all'}`, 'Estimation Report', settings?.shopName, filteredEstimations.length);
                 }}
                 className="shrink-0 bg-[#EF4444] hover:bg-[#DC2626] text-white px-2.5 py-1.5 rounded flex items-center gap-1.5 text-[12px] font-bold transition-colors"
@@ -388,6 +412,8 @@ const EstimationReport = () => {
                     <th className="px-4 py-3 border-r border-[#1E293B]">Estimation No</th>
                     <th className="px-4 py-3 border-r border-[#1E293B] text-center">Date</th>
                     <th className="px-4 py-3 border-r border-[#1E293B]">Customer Name</th>
+                    {showDriverPhoneCol && <th className="px-4 py-3 border-r border-[#1E293B]">Driver Phone</th>}
+                    {showSalesPhoneCol && <th className="px-4 py-3 border-r border-[#1E293B]">Sales Person Phone</th>}
                     <th className="px-4 py-3 border-r border-[#1E293B] text-center">Status</th>
                     <th className="px-4 py-3 border-r border-[#1E293B] text-center">Total Amount</th>
                     <th className="px-4 py-3 text-center w-40">Action</th>
@@ -395,10 +421,10 @@ const EstimationReport = () => {
                 </thead>
                 <tbody>
                   {isLoading ? (
-                    <TableLoader columns={7} />
+                    <TableLoader columns={tableColCount} />
                   ) : filteredEstimations.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="text-center p-6 text-gray-500">
+                      <td colSpan={tableColCount} className="text-center p-6 text-gray-500">
                         No estimation records found.
                       </td>
                     </tr>
@@ -414,6 +440,12 @@ const EstimationReport = () => {
                           </td>
                           <td className="px-4 py-3 border-r border-[#E2E8F0] text-center text-black font-bold">{e.date}</td>
                           <td className="px-4 py-3 border-r border-[#E2E8F0] font-bold text-black">{e.customerName}</td>
+                          {showDriverPhoneCol && (
+                            <td className="px-4 py-3 border-r border-[#E2E8F0] font-semibold text-slate-700">{e.driverPhone || '-'}</td>
+                          )}
+                          {showSalesPhoneCol && (
+                            <td className="px-4 py-3 border-r border-[#E2E8F0] font-semibold text-slate-700">{e.salesPersonPhone || '-'}</td>
+                          )}
                           <td className="px-4 py-3 border-r border-[#E2E8F0] text-center">
                             <span className={`${getStatusColor(e.status)} text-white px-2 py-0.5 rounded text-[10px] font-bold`}>
                               {e.status?.toUpperCase() || 'PENDING'}

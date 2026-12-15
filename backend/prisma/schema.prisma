@@ -12,6 +12,8 @@ model User {
   password         String
   name             String
   vehicleNo        String?
+  driverPhone      String?
+  salesPersonPhone String?
   roleId           Int
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt

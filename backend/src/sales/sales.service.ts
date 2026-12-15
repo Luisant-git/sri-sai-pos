@@ -232,6 +232,9 @@ export class SalesService {
       include: {
         customer: true,
         paymentMode: true,
+        user: {
+          select: { id: true, name: true, username: true, vehicleNo: true, driverPhone: true, salesPersonPhone: true }
+        },
         items: {
           include: {
             product: true,
@@ -253,7 +256,7 @@ export class SalesService {
         customer: true,
         paymentMode: true,
         user: {
-          select: { id: true, name: true, username: true }
+          select: { id: true, name: true, username: true, vehicleNo: true, driverPhone: true, salesPersonPhone: true }
         },
         items: {
           include: {

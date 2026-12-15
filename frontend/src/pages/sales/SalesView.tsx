@@ -8,6 +8,7 @@ import InvoicePrintModal from '../../components/InvoicePrintModal';
 import jsPDF from 'jspdf';
 import toast from 'react-hot-toast';
 import { sanitizeFileNamePart, shareOrDownloadFile } from '../../utils/shareFile';
+import { cleanSettingText } from '../../utils/settingsDisplay';
 
 const SalesView = () => {
   const { id } = useParams();
@@ -47,11 +48,14 @@ const SalesView = () => {
       doc.text(String(text ?? ''), x, yp, { maxWidth: opts.maxWidth });
     };
 
-    t(settings?.shopName || 'POS Suite 360', col, y, { size: 16, bold: true, color: '#04325E' }); y += 7;
-    if (settings?.shopAddress) { t(settings.shopAddress, col, y, { size: 9, color: '#475569' }); y += 5; }
-    const cityLine = [settings?.city, settings?.state, settings?.country].filter(Boolean).join(', ');
+    t(cleanSettingText(settings?.shopName) || 'POS Suite 360', col, y, { size: 16, bold: true, color: '#04325E' }); y += 7;
+    if (cleanSettingText(settings?.invoiceTitle)) { t(cleanSettingText(settings?.invoiceTitle), col, y, { size: 10, color: '#1A63A8' }); y += 5; }
+    if (cleanSettingText(settings?.shopAddress)) { t(cleanSettingText(settings?.shopAddress), col, y, { size: 9, color: '#475569' }); y += 5; }
+    const cityLine = [settings?.city, settings?.state, settings?.country].map(cleanSettingText).filter(Boolean).join(', ');
     if (cityLine) { t(cityLine, col, y, { size: 9, bold: true, color: '#475569' }); y += 5; }
-    if (settings?.phone) { t(`Tel: ${settings.phone}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+    if (cleanSettingText(settings?.phone)) { t(`Tel: ${cleanSettingText(settings?.phone)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+    if (cleanSettingText(settings?.email)) { t(`Email: ${cleanSettingText(settings?.email)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
+    if (cleanSettingText(settings?.gstin)) { t(`GSTIN: ${cleanSettingText(settings?.gstin)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
 
     t('INVOICE', W - margin, margin + 4, { size: 20, bold: true, color: '#1A63A8' });
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor('#334155');
@@ -60,14 +64,18 @@ const SalesView = () => {
 
     y += 4; doc.setDrawColor('#e2e8f0'); doc.setLineWidth(0.3); doc.line(col, y, W - margin, y); y += 6;
 
+    const customerStartY = y;
     t('BILLED TO', col, y, { size: 8, bold: true, color: '#64748b' }); y += 5;
     t(customerName, col, y, { size: 11, bold: true }); y += 5;
     if (sale.customer?.phone) { t(`Phone: ${sale.customer.phone}`, col, y, { size: 9, color: '#475569' }); y += 5; }
     if (sale.customer?.address) { t(sale.customer.address, col, y, { size: 9, color: '#475569', maxWidth: 80 }); y += 5; }
-    t('PAYMENT MODE', W - margin - 60, margin + 22, { size: 8, bold: true, color: '#64748b' });
-    t(sale.paymentMode?.name || 'Cash', W - margin - 60, margin + 27, { size: 10, bold: true });
+    let ry = customerStartY;
+    t('PAYMENT MODE', W - margin - 60, ry, { size: 8, bold: true, color: '#64748b' }); ry += 5;
+    t(sale.paymentMode?.name || 'Cash', W - margin - 60, ry, { size: 10, bold: true }); ry += 5;
+    if (cleanSettingText(sale.user?.driverPhone)) { t(`Driver Phone: ${cleanSettingText(sale.user?.driverPhone)}`, W - margin - 60, ry, { size: 9, color: '#475569' }); ry += 5; }
+    if (cleanSettingText(sale.user?.salesPersonPhone)) { t(`Sales Person Phone: ${cleanSettingText(sale.user?.salesPersonPhone)}`, W - margin - 60, ry, { size: 9, color: '#475569' }); ry += 5; }
 
-    y += 4; doc.line(col, y, W - margin, y); y += 6;
+    y = Math.max(y, ry) + 4; doc.line(col, y, W - margin, y); y += 6;
 
     doc.setFillColor('#2D6AA1'); doc.rect(col, y - 4, W - margin * 2, 8, 'F');
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor('#ffffff');
@@ -202,6 +210,16 @@ const SalesView = () => {
                   {sale.paymentMode?.name?.toUpperCase() || 'CASH'}
                 </p>
                 <p className="text-[13px] text-gray-600 mt-1">Status: {sale.paymentMode?.name?.toLowerCase() === 'credit' ? 'Credit' : 'Paid'}</p>
+                {cleanSettingText(sale.user?.driverPhone) && (
+                  <p className="text-[13px] text-gray-600 mt-1">
+                    Driver Phone: <span className="font-semibold text-gray-800">{cleanSettingText(sale.user?.driverPhone)}</span>
+                  </p>
+                )}
+                {cleanSettingText(sale.user?.salesPersonPhone) && (
+                  <p className="text-[13px] text-gray-600 mt-0.5">
+                    Sales Person Phone: <span className="font-semibold text-gray-800">{cleanSettingText(sale.user?.salesPersonPhone)}</span>
+                  </p>
+                )}
               </div>
             </div>
           </div>

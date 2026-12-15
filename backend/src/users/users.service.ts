@@ -34,6 +34,8 @@ export class UsersService {
         username: true,
         name: true,
         vehicleNo: true,
+        driverPhone: true,
+        salesPersonPhone: true,
         roleId: true,
         role: true,
         createdAt: true,
@@ -85,6 +87,8 @@ export class UsersService {
         password: data.password,
         name: cleanName,
         vehicleNo: data.vehicleNo?.trim() || null,
+        driverPhone: data.driverPhone?.trim() || null,
+        salesPersonPhone: data.salesPersonPhone?.trim() || null,
         roleId: Number(data.roleId),
       },
       include: { role: true },
@@ -105,6 +109,12 @@ export class UsersService {
     if (data.roleId !== undefined) updateData.roleId = Number(data.roleId);
     if (data.vehicleNo !== undefined) {
       updateData.vehicleNo = data.vehicleNo?.trim() || null;
+    }
+    if (data.driverPhone !== undefined) {
+      updateData.driverPhone = data.driverPhone?.trim() || null;
+    }
+    if (data.salesPersonPhone !== undefined) {
+      updateData.salesPersonPhone = data.salesPersonPhone?.trim() || null;
     }
     if (data.password && data.password.trim() !== '') {
       updateData.password = data.password;

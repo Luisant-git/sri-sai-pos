@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { useSettings } from '../contexts/SettingsContext';
+import { cleanSettingText, hasRichTextContent } from '../utils/settingsDisplay';
 
 interface ServiceReceiptPrintModalProps {
   isOpen: boolean;
@@ -37,10 +38,13 @@ const ServiceReceiptPrintModal = ({ isOpen, onClose, sale, autoPrint = false }: 
   const discount = Number(sale.discount || 0);
   const tax = Number(sale.tax || 0);
   const grandTotal = Number(sale.grandTotal || 0);
-  const shopName = settings?.shopName || 'My Shop';
-  const shopAddress = settings?.shopAddress || '';
-  const phone = settings?.phone || '';
-  const gstin = settings?.gstin || '';
+  const shopName = cleanSettingText(settings?.shopName) || 'My Shop';
+  const shopAddress = cleanSettingText(settings?.shopAddress);
+  const phone = cleanSettingText(settings?.phone);
+  const email = cleanSettingText(settings?.email);
+  const gstin = cleanSettingText(settings?.gstin);
+  const logoImage = cleanSettingText(settings?.logoImage);
+  const hasTerms = hasRichTextContent(settings?.invoiceNotes);
   const invoiceDate = sale?.date ? new Date(sale.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
   const invoiceTime = sale?.createdAt ? new Date(sale.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
   const customerName = sale?.customer?.name || 'Cash Customer';
@@ -68,9 +72,9 @@ const ServiceReceiptPrintModal = ({ isOpen, onClose, sale, autoPrint = false }: 
     >
       {/* Shop Header */}
       <div style={{ textAlign: 'center', marginBottom: '6px' }}>
-        {settings?.logoImage && (
+        {logoImage && (
           <img
-            src={settings.logoImage}
+            src={logoImage}
             alt="logo"
             style={{ maxHeight: '48px', maxWidth: '120px', objectFit: 'contain', marginBottom: '4px', display: 'block', margin: '0 auto 4px' }}
           />
@@ -84,6 +88,7 @@ const ServiceReceiptPrintModal = ({ isOpen, onClose, sale, autoPrint = false }: 
           </div>
         )}
         {phone && <div style={{ fontSize: '10px', marginTop: '1px' }}>Ph: {phone}</div>}
+        {email && <div style={{ fontSize: '10px', marginTop: '1px' }}>Email: {email}</div>}
         {gstin && <div style={{ fontSize: '10px', marginTop: '1px' }}>GSTIN: {gstin}</div>}
       </div>
 
@@ -183,8 +188,8 @@ const ServiceReceiptPrintModal = ({ isOpen, onClose, sale, autoPrint = false }: 
 
       {/* Footer */}
       <div style={{ textAlign: 'center', fontSize: '10px', color: '#444' }}>
-        {settings?.invoiceNotes ? (
-          <div dangerouslySetInnerHTML={{ __html: settings.invoiceNotes }} style={{ marginBottom: '4px' }} />
+        {hasTerms ? (
+          <div dangerouslySetInnerHTML={{ __html: settings?.invoiceNotes || '' }} style={{ marginBottom: '4px' }} />
         ) : (
           <div>Thank you for your visit!</div>
         )}

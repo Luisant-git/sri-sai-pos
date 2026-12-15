@@ -1,5 +1,6 @@
 import { Printer, X } from 'lucide-react';
 import { useSettings } from '../contexts/SettingsContext';
+import { cleanSettingText } from '../utils/settingsDisplay';
 
 const numberToWords = (num: number): string => {
   if (!num || num === 0) return "ZERO";
@@ -98,13 +99,15 @@ export default function ReceiptPrintModal({ isOpen, onClose, type, data, party, 
           <div>
             <h1 className={`${settings?.logoImage ? 'text-lg' : 'text-2xl'} font-bold text-[#04325E] uppercase tracking-tight`}>{settings?.shopName || 'POS Suite 360'}</h1>
           <div className="mt-1 text-slate-800 text-[11px] leading-tight">
-            {settings?.shopAddress && <p>{settings.shopAddress}</p>}
-            <p className="font-bold">
-              {[settings?.city, settings?.state, settings?.country].filter(Boolean).join(', ')}
-            </p>
-            {settings?.phone && <span className="mr-2">Phone: {settings.phone}</span>}
-            {settings?.email && <span>• Email: {settings.email}</span>}
-            {settings?.gstin && <p className="mt-0.5">GSTIN: {settings.gstin}</p>}
+            {cleanSettingText(settings?.shopAddress) && <p>{cleanSettingText(settings?.shopAddress)}</p>}
+            {[settings?.city, settings?.state, settings?.country].map(cleanSettingText).filter(Boolean).length > 0 && (
+              <p className="font-bold">
+                {[settings?.city, settings?.state, settings?.country].map(cleanSettingText).filter(Boolean).join(', ')}
+              </p>
+            )}
+            {cleanSettingText(settings?.phone) && <span className="mr-2">Phone: {cleanSettingText(settings?.phone)}</span>}
+            {cleanSettingText(settings?.email) && <span>{cleanSettingText(settings?.phone) ? '• ' : ''}Email: {cleanSettingText(settings?.email)}</span>}
+            {cleanSettingText(settings?.gstin) && <p className="mt-0.5">GSTIN: {cleanSettingText(settings?.gstin)}</p>}
           </div>
           </div>
         </div>
