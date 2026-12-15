@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/com
 import { TransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { assertSufficientStock } from '../common/stock-validation.util';
 
 @Injectable()
 export class OrdersService {
@@ -738,6 +739,7 @@ export class OrdersService {
 
         // Skip deducting stock if this order already deducted stock on creation
         if (!order.stockDeducted) {
+          await assertSufficientStock(tx, order.items);
           for (const item of order.items) {
             const totalQtyOut = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
             const updatedProduct = await tx.product.update({
@@ -825,6 +827,7 @@ export class OrdersService {
         });
 
         if (settings?.estimationStockMaintain && !order.stockDeducted) {
+          await assertSufficientStock(tx, order.items);
           for (const item of order.items) {
             const totalQtyOut = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
             const updatedProduct = await tx.product.update({

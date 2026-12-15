@@ -3,6 +3,7 @@ import { CreateEstimationDto } from './dto/create-estimation.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { TransactionType } from '@prisma/client';
 import { assertEditableBySettings } from '../common/invoice-edit.util';
+import { assertSufficientStock } from '../common/stock-validation.util';
 
 @Injectable()
 export class EstimationsService {
@@ -117,6 +118,10 @@ export class EstimationsService {
             include: { items: true },
           })
         : null;
+
+      if (settings?.estimationStockMaintain && !(sourceOrder && sourceOrder.stockDeducted)) {
+        await assertSufficientStock(tx, createEstimationDto.items);
+      }
 
       // 1. Create Estimation and EstimationItems
       const estimation = await tx.estimation.create({
@@ -303,11 +308,15 @@ export class EstimationsService {
 
       const settings = await tx.settings.findUnique({ where: { id: 1 } });
 
-      if (settings?.estimationStockMaintain) {
+      if (existing.stockMaintained) {
         for (const item of existing.items) {
            const totalRestored = (Number(item.quantity) || 0) + (Number(item.freeQuantity) || 0);
            await tx.product.update({ where: { id: item.productId }, data: { currentStock: { increment: totalRestored } } });
         }
+      }
+
+      if (settings?.estimationStockMaintain) {
+        await assertSufficientStock(tx, updateEstimationDto.items);
       }
 
       const resolvedCustomerId = await this.resolveCustomerId(tx, updateEstimationDto.customerId);

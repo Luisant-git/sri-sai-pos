@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -13,6 +13,7 @@ import ShortcutHelpButton from '../../components/ShortcutHelp';
 import LeaveConfirmModal from '../../components/LeaveConfirmModal';
 import InvoicePrintModal from '../../components/InvoicePrintModal';
 import Select from 'react-select';
+import { getAvailableProductStock, getRequestedQtyByProduct, validateItemsStock } from '../../utils/stockValidation';
 
 const indianStates = [
   "01 - Jammu & Kashmir", "02 - Himachal Pradesh", "03 - Punjab", "04 - Chandigarh",
@@ -25,7 +26,7 @@ const indianStates = [
   "35 - Andaman & Nicobar Islands", "36 - Telangana", "37 - Andhra Pradesh", "38 - Ladakh"
 ];
 
-const estimationItemSchema = z.object({
+const createEstimationItemSchema = (enforceStock: boolean) => z.object({
   productId: z.coerce.number().min(0),
   quantity: z.coerce.number().min(0),
   freeQuantity: z.coerce.number().min(0).optional(),
@@ -51,10 +52,26 @@ const estimationItemSchema = z.object({
         path: ["rate"]
       });
     }
+    if (enforceStock) {
+      const requested = (Number(data.quantity) || 0) + (Number(data.freeQuantity) || 0);
+      if (data.stock <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Out of Stock",
+          path: ["quantity"]
+        });
+      } else if (requested > data.stock) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Qty > Stock",
+          path: ["quantity"]
+        });
+      }
+    }
   }
 });
 
-const estimationSchema = z.object({
+const createEstimationSchema = (enforceStock: boolean) => z.object({
   customerId: z.coerce.number().min(1, 'Customer is required').or(z.literal(0)),
   estimationNo: z.string(),
   date: z.string(),
@@ -67,8 +84,10 @@ const estimationSchema = z.object({
   roundOff: z.coerce.number(),
   netAmount: z.coerce.number(),
 
-  items: z.array(estimationItemSchema).min(1, 'At least one item is required'),
+  items: z.array(createEstimationItemSchema(enforceStock)).min(1, 'At least one item is required'),
 });
+
+const estimationSchema = createEstimationSchema(false);
 
 type EstimationFormValues = z.infer<typeof estimationSchema>;
 
@@ -145,7 +164,7 @@ const Estimation = () => {
   };
 
   const { register, control, handleSubmit, watch, setValue, getValues, reset } = useForm<EstimationFormValues>({
-    resolver: zodResolver(estimationSchema) as any,
+    resolver: (values, context, options) => (zodResolver(dynamicEstimationSchemaRef.current) as any)(values, context, options),
     defaultValues: {
       date: new Date().toISOString().split('T')[0],
       estimationNo: 'Generating...',
@@ -184,6 +203,29 @@ const Estimation = () => {
     enabled: !!orderId,
   });
 
+  const isStockManaged = Boolean(settings?.estimationStockMaintain) && !(orderId && orderData?.stockDeducted && !editId);
+  const dynamicEstimationSchema = useMemo(() => createEstimationSchema(isStockManaged), [isStockManaged]);
+  const dynamicEstimationSchemaRef = useRef(dynamicEstimationSchema);
+  dynamicEstimationSchemaRef.current = dynamicEstimationSchema;
+
+  const restoredQtyByProduct = useMemo(() => {
+    const map = new Map<number, number>();
+    if (editId && editEstimationData?.stockMaintained && editEstimationData?.items) {
+      for (const it of editEstimationData.items) {
+        if (!it.productId) continue;
+        const pid = Number(it.productId);
+        map.set(pid, (map.get(pid) || 0) + (Number(it.quantity) || 0) + (Number(it.freeQuantity) || 0));
+      }
+    }
+    return map;
+  }, [editId, editEstimationData]);
+
+  const getAvailableStockForProduct = (productId: number): number => {
+    const prod = products.find((p: any) => Number(p.id) === Number(productId));
+    if (!prod) return 0;
+    return getAvailableProductStock(prod, restoredQtyByProduct.get(Number(productId)) || 0);
+  };
+
   // Pre-fill from mobile Order
   useEffect(() => {
     if (orderData && orderData.items && !editId) {
@@ -199,7 +241,10 @@ const Estimation = () => {
         productId: item.productId,
         quantity: Number(item.quantity),
         freeQuantity: Number(item.freeQuantity) || 0,
-        stock: item.product?.currentStock || 0,
+        stock: getAvailableProductStock(
+          products.find((p: any) => Number(p.id) === Number(item.productId)) || item.product,
+          editEstimationData.stockMaintained ? (Number(item.quantity) + (Number(item.freeQuantity) || 0)) : 0
+        ),
         rate: Number(item.rate),
         unit: item.product?.unit?.shortCode || item.product?.unit?.name || 'Nos',
         discPercent: 0,
@@ -226,7 +271,10 @@ const Estimation = () => {
         productId: item.productId,
         quantity: item.quantity,
         freeQuantity: Number(item.freeQuantity) || 0,
-        stock: item.product?.currentStock || 0,
+        stock: getAvailableProductStock(
+          products.find((p: any) => Number(p.id) === Number(item.productId)) || item.product,
+          editEstimationData.stockMaintained ? (Number(item.quantity) + (Number(item.freeQuantity) || 0)) : 0
+        ),
         rate: Number(item.rate),
         unit: item.product?.unit?.shortCode || 'Nos',
         discPercent: 0,
@@ -368,7 +416,19 @@ const Estimation = () => {
   const handleProductChange = async (index: number, productId: string) => {
     const product = products.find((p: any) => p.id === Number(productId));
     if (product) {
-      setValue(`items.${index}.stock`, product.currentStock || 0);
+      const availableStock = getAvailableStockForProduct(Number(product.id));
+      if (isStockManaged && availableStock <= 0) {
+        toast.error(`${product.name} is Out of Stock!`);
+        setValue(`items.${index}.productId`, 0);
+        setValue(`items.${index}.stock`, 0);
+        setValue(`items.${index}.quantity`, '' as any);
+        setValue(`items.${index}.freeQuantity`, '' as any);
+        setValue(`items.${index}.rate`, '' as any);
+        setValue(`items.${index}.unit`, 'Nos');
+        setValue(`items.${index}.total`, 0);
+        return;
+      }
+      setValue(`items.${index}.stock`, availableStock);
       setValue(`items.${index}.unit`, product.unit?.shortCode || product.unit?.name || 'Nos');
 
       const rateType = getValues('rateType');
@@ -462,6 +522,14 @@ const Estimation = () => {
       return;
     }
 
+    if (isStockManaged) {
+      const stockError = validateItemsStock(validItems, products, getAvailableStockForProduct);
+      if (stockError) {
+        toast.error(stockError);
+        return;
+      }
+    }
+
     const payload = {
       estimationNo: data.estimationNo && data.estimationNo !== 'Generating...' ? data.estimationNo : undefined,
       sourceOrderId: orderId && !editId ? Number(orderId) : undefined,
@@ -512,6 +580,14 @@ const Estimation = () => {
       errorMessage = 'Please select a Payment Mode before saving.';
     } else if (errors.items && Array.isArray(errors.items)) {
       for (const item of errors.items) {
+        if (item?.quantity?.message === 'Out of Stock') {
+          errorMessage = 'Cannot save: Selected product is Out of Stock.';
+          break;
+        }
+        if (item?.quantity?.message === 'Qty > Stock') {
+          errorMessage = 'Validation failed: Quantity (+ Free Qty) exceeds available stock.';
+          break;
+        }
         if (item?.quantity?.message === 'Quantity must be > 0') {
           errorMessage = 'Validation failed: Quantity must be greater than 0.';
           break;
@@ -605,6 +681,18 @@ const Estimation = () => {
 
   const handleMobileAddToCart = (product: any) => {
     const currentItems = getValues('items') || [];
+    const availStock = getAvailableStockForProduct(Number(product.id));
+    if (isStockManaged) {
+      if (availStock <= 0) {
+        toast.error(`${product.name} is Out of Stock!`);
+        return;
+      }
+      const totalUsed = getRequestedQtyByProduct(currentItems).get(Number(product.id)) || 0;
+      if (totalUsed + 1 > availStock) {
+        toast.error(`Cannot exceed stock (${availStock}) for ${product.name}`);
+        return;
+      }
+    }
     const existingIdx = currentItems.findIndex((it: any) => Number(it.productId) === Number(product.id));
 
     if (existingIdx >= 0) {
@@ -622,7 +710,7 @@ const Estimation = () => {
         productId: Number(product.id),
         quantity: 1,
         freeQuantity: 0,
-        stock: Number(product.currentStock || 0),
+        stock: availStock,
         rate: rate > 0 ? rate : 0,
         unit: product.unit?.shortCode || product.unit?.name || 'Nos',
         discPercent: 0,
@@ -681,8 +769,25 @@ const Estimation = () => {
 
   const handleMobileSaveEdit = () => {
     if (mobileEditingIndex === null) return;
+    const currentItems = getValues('items') || [];
+    const editingItem = currentItems[mobileEditingIndex];
     const qty = parseFloat(mobileEditQty) || 1;
-    const freeQty = parseFloat(mobileEditFreeQty) || 0;
+    const freeQty = Math.max(0, parseFloat(mobileEditFreeQty) || 0);
+    if (isStockManaged && editingItem && Number(editingItem.productId) > 0) {
+      const avail = getAvailableStockForProduct(Number(editingItem.productId));
+      const otherRowsQty = currentItems.reduce((sum: number, it: any, idx: number) => {
+        if (idx === mobileEditingIndex || Number(it.productId) !== Number(editingItem.productId)) return sum;
+        return sum + (Number(it.quantity) || 0) + (Number(it.freeQuantity) || 0);
+      }, 0);
+      if (avail <= 0) {
+        toast.error('This product is Out of Stock!');
+        return;
+      }
+      if (otherRowsQty + qty + freeQty > avail) {
+        toast.error(`Cannot exceed available stock (${avail}).`);
+        return;
+      }
+    }
     const rate = parseFloat(mobileEditRate) || 0;
     const discPct = parseFloat(mobileEditDiscPct) || 0;
     const gross = qty * rate;
@@ -950,12 +1055,28 @@ const Estimation = () => {
                       autoFocus={index === 0 && fields.length === 1 && watch(`items.${index}.productId`) === 0}
                       onTabNext={() => focusCell(index, 1)}
                       onChange={(val) => {
-                        setValue(`items.${index}.productId`, Number(val));
+                        const numVal = Number(val);
+                        if (isStockManaged && numVal > 0) {
+                          const selectedProd = products.find((p: any) => Number(p.id) === numVal);
+                          if (selectedProd && getAvailableStockForProduct(numVal) <= 0) {
+                            toast.error(`${selectedProd.name} is Out of Stock!`);
+                            return;
+                          }
+                        }
+                        setValue(`items.${index}.productId`, numVal);
                         handleProductChange(index, String(val));
                       }}
                       options={[
                         { label: 'Type product name / code...', value: 0 },
-                        ...products.map((p: any) => ({ label: `${p.code} - ${p.name}`, value: p.id }))
+                        ...products.map((p: any) => {
+                          const avail = getAvailableStockForProduct(Number(p.id));
+                          const outOfStock = isStockManaged && avail <= 0;
+                          return {
+                            label: outOfStock ? `${p.code} - ${p.name} (Out of Stock)` : `${p.code} - ${p.name}`,
+                            value: p.id,
+                            isDisabled: outOfStock,
+                          };
+                        })
                       ]}
                     />
                   </td>
@@ -975,7 +1096,12 @@ const Estimation = () => {
                       type="number" min="0" step="any" placeholder="0"
                       onFocus={(e) => e.target.select()}
                       onKeyDown={(e) => handleCellKey(e, index, 1, 6)}
-                      className="w-full px-2 py-1 border border-[#D1D5DB] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] focus:bg-blue-50 rounded text-[13px] outline-none text-center transition-colors"
+                      className={`w-full px-2 py-1 border rounded text-[13px] outline-none text-center transition-colors ${
+                        isStockManaged && Number(watch(`items.${index}.productId`)) > 0 &&
+                        ((Number(watch(`items.${index}.quantity`)) || 0) + (Number(watch(`items.${index}.freeQuantity`)) || 0) > Number(watch(`items.${index}.stock`) || 0))
+                          ? 'border-red-500 focus:border-red-500 bg-red-100 text-red-700 font-bold'
+                          : 'border-[#D1D5DB] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] focus:bg-blue-50'
+                      }`}
                     />
                   </td>
                   <td data-label="Free Qty" className="px-2 py-1 border-r border-[#E5E7EB] bg-emerald-50/40">
@@ -986,7 +1112,12 @@ const Estimation = () => {
                         type="number" min="0" step="any" placeholder="0"
                         onFocus={(e) => e.target.select()}
                         onKeyDown={(e) => handleCellKey(e, index, 2, 6)}
-                        className="w-full min-w-[44px] px-1.5 py-1 border border-emerald-300 bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded text-[13px] outline-none text-center font-semibold text-emerald-700 transition-colors"
+                        className={`w-full min-w-[44px] px-1.5 py-1 border rounded text-[13px] outline-none text-center font-semibold transition-colors ${
+                          isStockManaged && Number(watch(`items.${index}.productId`)) > 0 &&
+                          ((Number(watch(`items.${index}.quantity`)) || 0) + (Number(watch(`items.${index}.freeQuantity`)) || 0) > Number(watch(`items.${index}.stock`) || 0))
+                            ? 'border-red-500 bg-red-100 text-red-700 font-bold'
+                            : 'border-emerald-300 bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-emerald-700'
+                        }`}
                       />
                       <button
                         type="button"
@@ -995,7 +1126,15 @@ const Estimation = () => {
                         onClick={() => {
                           const q = Number(watch(`items.${index}.quantity`)) || 1;
                           const curFree = Number(watch(`items.${index}.freeQuantity`)) || 0;
-                          setValue(`items.${index}.freeQuantity`, curFree > 0 ? 0 : q);
+                          const nextFree = curFree > 0 ? 0 : q;
+                          if (isStockManaged && nextFree > 0) {
+                            const avail = getAvailableStockForProduct(Number(watch(`items.${index}.productId`)));
+                            if (q + nextFree > avail) {
+                              toast.error(`Cannot add ${nextFree} free qty: exceeds available stock (${avail}).`);
+                              return;
+                            }
+                          }
+                          setValue(`items.${index}.freeQuantity`, nextFree);
                         }}
                         className={`shrink-0 px-1.5 py-1 rounded text-[10px] font-extrabold border transition-colors ${
                           Number(watch(`items.${index}.freeQuantity`)) > 0
@@ -1320,22 +1459,32 @@ const Estimation = () => {
           ) : (
             filteredMobileProducts.map((item: any) => {
               const inCart = validMobileCartItems.find((c: any) => Number(c.productId) === Number(item.id));
-              const isLowStock = Number(item.currentStock) <= 0;
+              const availStock = getAvailableStockForProduct(Number(item.id));
+              const outOfStock = isStockManaged && availStock <= 0;
+              const isLowStock = availStock <= 0;
               const rate = resolveProductRate(item, watchRateType);
 
               return (
                 <div
                   key={item.id}
-                  onClick={() => handleMobileAddToCart(item)}
-                  className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between active:scale-[0.99] cursor-pointer hover:border-indigo-300 transition-all select-none"
+                  onClick={() => outOfStock ? toast.error(`${item.name} is Out of Stock!`) : handleMobileAddToCart(item)}
+                  className={`bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between transition-all select-none ${
+                    outOfStock ? 'opacity-60 cursor-not-allowed bg-slate-50' : 'active:scale-[0.99] cursor-pointer hover:border-indigo-300'
+                  }`}
                 >
                   <div className="flex-1 min-w-0 pr-3">
                     <p className="font-bold text-slate-800 text-sm leading-snug line-clamp-1">{item.name}</p>
                     <p className="text-[11px] text-slate-400 font-semibold tracking-wide mt-0.5">{item.code}</p>
                     <div className="mt-1 flex items-center gap-1.5">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isLowStock ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-800'}`}>
-                        Stock: {item.currentStock}
-                      </span>
+                      {outOfStock ? (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                          Out of Stock
+                        </span>
+                      ) : (
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isLowStock ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-800'}`}>
+                          Stock: {availStock}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -1354,9 +1503,9 @@ const Estimation = () => {
                         )}
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold text-white shadow-sm bg-[#312E81]">
-                        <Plus size={13} />
-                        <span>Add</span>
+                      <div className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold text-white shadow-sm ${outOfStock ? 'bg-slate-400' : 'bg-[#312E81]'}`}>
+                        {!outOfStock && <Plus size={13} />}
+                        <span>{outOfStock ? 'OOS' : 'Add'}</span>
                       </div>
                     )}
                   </div>

@@ -3,6 +3,7 @@ import { CreateSaleDto } from './dto/create-sale.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { TransactionType } from '@prisma/client';
 import { assertEditableBySettings } from '../common/invoice-edit.util';
+import { assertSufficientStock } from '../common/stock-validation.util';
 
 @Injectable()
 export class SalesService {
@@ -88,6 +89,8 @@ export class SalesService {
           );
         }
       }
+
+      await assertSufficientStock(tx, createSaleDto.items, preDeductedQtyByProduct);
 
       // 2. Create Sale and SaleItems
       const sale = await tx.sale.create({
@@ -310,6 +313,9 @@ export class SalesService {
 
       // 5. Delete old sale items
       await tx.saleItem.deleteMany({ where: { saleId: id } });
+
+      // Validate updated items against restored stock before persisting changes
+      await assertSufficientStock(tx, updateSaleDto.items);
 
       // 6. Resolve customerId — if 0 (cash sale), use/create a "Cash Customer"
       let resolvedCustomerId = updateSaleDto.customerId;

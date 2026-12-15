@@ -12,6 +12,7 @@ const CustomOption = (props: any) => {
         onMouseDown: (e: any) => {
           e.preventDefault();
           e.stopPropagation();
+          if (props.isDisabled) return;
           props.selectOption(props.data);
           if (onMouseDown) onMouseDown(e);
         }
@@ -23,6 +24,7 @@ const CustomOption = (props: any) => {
 export interface SelectOption {
   value: string | number;
   label: string;
+  isDisabled?: boolean;
   [key: string]: any;
 }
 
@@ -93,6 +95,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     menuShouldScrollIntoView: false,
     captureMenuScroll: false,
     closeMenuOnScroll: false,
+    isOptionDisabled: (opt: any) => Boolean(opt?.isDisabled),
     components: { Option: CustomOption },
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === 'Tab' && onTabNext && !e.shiftKey) {
@@ -132,9 +135,19 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         ...base,
         fontSize: '13px',
         fontWeight: state.isSelected ? '700' : '600',
-        color: state.isSelected || state.isFocused ? '#FFFFFF' : '#000000',
-        backgroundColor: state.isSelected ? '#2563EB' : state.isFocused ? '#3B82F6' : '#FFFFFF',
-        cursor: 'pointer',
+        color: state.isDisabled
+          ? '#94A3B8'
+          : state.isSelected || state.isFocused
+            ? '#FFFFFF'
+            : '#000000',
+        backgroundColor: state.isDisabled
+          ? '#F8FAFC'
+          : state.isSelected
+            ? '#2563EB'
+            : state.isFocused
+              ? '#3B82F6'
+              : '#FFFFFF',
+        cursor: state.isDisabled ? 'not-allowed' : 'pointer',
       }),
       menu: (base: any) => ({
         ...base,
