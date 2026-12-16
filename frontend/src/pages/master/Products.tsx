@@ -10,11 +10,13 @@ import DeleteConfirmationModal from '../../components/DeleteConfirmationModal';
 import api from '../../services/api';
 import { useSettings } from '../../contexts/SettingsContext';
 import LeaveConfirmModal from '../../components/LeaveConfirmModal';
+import { ProductImageUpload, ProductImageThumb } from '../../components/ProductImageUpload';
 import { useNavigate } from 'react-router-dom';
 
 const productSchema = z.object({
-  code: z.string().trim().optional(),
+  code: z.string().trim().min(1, 'Product Code is required'),
   name: z.string().min(1, 'Product Name is required'),
+  imageUrl: z.string().optional().nullable(),
   categoryId: z.string().optional(),
   brandId: z.string().optional(),
   unitId: z.string().min(1, 'Unit is required'),
@@ -46,6 +48,7 @@ const Products = () => {
   const [isFullTable, setIsFullTable] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
   const [viewProduct, setViewProduct] = useState<any>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [importPreview, setImportPreview] = useState<any[] | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -127,11 +130,12 @@ const Products = () => {
     XLSX.writeFile(wb, 'import_error_report.xlsx');
   };
 
-  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<ProductFormValues>({
+  const { register, handleSubmit, reset, setValue, watch, setError, formState: { errors } } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema) as any,
     defaultValues: {
       code: '',
       name: '',
+      imageUrl: '',
       categoryId: '',
       brandId: '',
       unitId: '',
@@ -171,7 +175,7 @@ const Products = () => {
     try {
       const res = await api.get('/products/next-code');
       if (res.data && res.data.code) {
-        setValue('code', res.data.code);
+        setValue('code', res.data.code, { shouldValidate: true });
       }
     } catch (err) {
       console.error(err);
@@ -188,18 +192,22 @@ const Products = () => {
   const mutation = useMutation({
     mutationFn: async (data: ProductFormValues) => {
       const typedCode = (data.code || '').trim();
-      const resolvedCode = typedCode || (!editingId ? (nextCodeData?.code || 'P000001') : '');
-      if (!resolvedCode) {
+      if (!typedCode) {
         throw new Error('Product Code is required');
       }
-      const payload = {
+      const payload: any = {
         ...data,
-        code: resolvedCode,
+        code: typedCode,
         categoryId: data.categoryId ? parseInt(data.categoryId) : undefined,
         brandId: data.brandId ? parseInt(data.brandId) : undefined,
         unitId: parseInt(data.unitId || '0'),
         supplierId: data.supplierId ? parseInt(data.supplierId) : undefined,
       };
+      if (settings?.enableProductImage) {
+        payload.imageUrl = data.imageUrl ? data.imageUrl.trim() : null;
+      } else {
+        delete payload.imageUrl;
+      }
 
       if (editingId) {
         return api.patch(`/products/${editingId}`, payload);
@@ -235,7 +243,21 @@ const Products = () => {
   });
 
   const onSubmit = (data: ProductFormValues) => {
-    mutation.mutate(data);
+    const trimmedCode = (data.code || '').trim();
+    if (!trimmedCode) {
+      setError('code', { type: 'manual', message: 'Product Code is required' });
+      toast.error('Product Code is required');
+      return;
+    }
+    const duplicate = products.find(
+      (p: any) => p.code?.trim().toLowerCase() === trimmedCode.toLowerCase() && p.id !== editingId
+    );
+    if (duplicate) {
+      setError('code', { type: 'manual', message: `Product Code "${trimmedCode}" already exists` });
+      toast.error(`Product Code "${trimmedCode}" already exists`);
+      return;
+    }
+    mutation.mutate({ ...data, code: trimmedCode });
   };
 
   const onFormError = (errors: any) => {
@@ -260,6 +282,7 @@ const Products = () => {
     reset({
       code: '',
       name: '',
+      imageUrl: '',
       categoryId: '',
       brandId: '',
       unitId: '',
@@ -282,6 +305,7 @@ const Products = () => {
     setEditingId(product.id);
     setValue('code', product.code);
     setValue('name', product.name);
+    setValue('imageUrl', product.imageUrl || '');
     setValue('categoryId', product.categoryId ? product.categoryId.toString() : '');
     setValue('brandId', product.brandId ? product.brandId.toString() : '');
     setValue('unitId', product.unitId ? product.unitId.toString() : '');
@@ -367,7 +391,7 @@ const Products = () => {
                   {...register('code')}
                   type="text"
                   placeholder={nextCodeData?.code || 'P000001'}
-                  className="w-full px-3 py-1.5 border border-[#ccc] rounded shadow-inner focus:border-[#3B82F6] outline-none text-[13px] bg-white"
+                  className={`w-full px-3 py-1.5 border ${errors.code ? 'border-red-500' : 'border-[#ccc]'} rounded shadow-inner focus:border-[#3B82F6] outline-none text-[13px] bg-white`}
                 />
                 {errors.code && <span className="text-red-500 text-xs mt-1 block">{errors.code.message}</span>}
               </div>
@@ -394,6 +418,14 @@ const Products = () => {
               />
               {errors.name && <span className="text-red-500 text-xs mt-1 block">{errors.name.message}</span>}
             </div>
+
+            {settings?.enableProductImage && (
+              <ProductImageUpload
+                value={watch('imageUrl')}
+                onChange={(url) => setValue('imageUrl', url, { shouldDirty: true })}
+                onUploadingChange={setIsUploadingImage}
+              />
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
@@ -544,8 +576,8 @@ const Products = () => {
 
             <button
               type="submit"
-              disabled={mutation.isPending}
-              className="w-full bg-[#16A34A] hover:bg-[#15803D] text-white font-bold py-2.5 rounded flex justify-center items-center gap-2 transition-colors"
+              disabled={mutation.isPending || isUploadingImage}
+              className="w-full bg-[#16A34A] hover:bg-[#15803D] text-white font-bold py-2.5 rounded flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
             >
               <CheckCircle size={16} />
               {editingId ? 'UPDATE PRODUCT' : 'SAVE PRODUCT (F10)'}
@@ -653,6 +685,7 @@ const Products = () => {
             <thead>
               <tr className="bg-[#2A2A2A] text-white font-bold">
                 <th className="px-3 py-2 border-r border-[#444] text-center w-8">#</th>
+                {settings?.enableProductImage && <th className="px-3 py-2 border-r border-[#444] text-center w-14">Image</th>}
                 <th className="px-3 py-2 border-r border-[#444]">Code</th>
                 <th className="px-3 py-2 border-r border-[#444] whitespace-normal min-w-[200px] max-w-[300px]">Product Description</th>
                 <th className="px-3 py-2 border-r border-[#444]">Category</th>
@@ -667,13 +700,22 @@ const Products = () => {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={12} className="text-center p-4">Loading...</td></tr>
+                <tr><td colSpan={13} className="text-center p-4">Loading...</td></tr>
               ) : filteredProducts.length === 0 ? (
-                <tr><td colSpan={12} className="text-center p-4">No products found.</td></tr>
+                <tr><td colSpan={13} className="text-center p-4">No products found.</td></tr>
               ) : (
                 filteredProducts.map((product: any, index: number) => (
                   <tr key={product.id} className={`border-b border-[#E5E7EB] ${index % 2 === 0 ? 'bg-white' : 'bg-[#F9F9F9]'} hover:bg-blue-50`}>
                     <td data-label="#" className="px-3 py-2.5 border-r border-[#E5E7EB] text-center font-bold text-black font-bold">{index + 1}</td>
+                    {settings?.enableProductImage && (
+                      <td data-label="Image" className="px-2 py-1.5 border-r border-[#E5E7EB] text-center">
+                        <ProductImageThumb
+                          src={product.imageUrl}
+                          name={product.name}
+                          onClick={() => setViewProduct(product)}
+                        />
+                      </td>
+                    )}
                     <td data-label="Code" className="px-3 py-2.5 border-r border-[#E5E7EB] font-bold text-[#3B82F6]">{product.code}</td>
                     <td data-label="Product Description" className="px-3 py-2.5 border-r border-[#E5E7EB] font-bold text-black font-bold">
                       <div className="whitespace-normal min-w-[150px] max-w-[250px] break-words">
@@ -830,6 +872,15 @@ const Products = () => {
               <button onClick={() => setViewProduct(null)} className="hover:text-red-300 transition-colors"><X size={18} /></button>
             </div>
             <div className="p-5 grid grid-cols-2 gap-3 text-[13px]">
+              {settings?.enableProductImage && viewProduct.imageUrl && (
+                <div className="col-span-2 flex justify-center bg-slate-50 rounded p-3 border border-slate-200">
+                  <img
+                    src={viewProduct.imageUrl}
+                    alt={viewProduct.name}
+                    className="max-h-40 object-contain rounded"
+                  />
+                </div>
+              )}
               {[
                 ['Code', viewProduct.code],
                 ['Unit', viewProduct.unit?.name || '-'],

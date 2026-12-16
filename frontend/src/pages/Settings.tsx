@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Store, Save, X, Settings as SettingsIcon, AlertTriangle, Download, Briefcase } from 'lucide-react';
+import { Store, Save, X, Settings as SettingsIcon, AlertTriangle, Download, Briefcase, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -54,6 +54,8 @@ const storeSettingsSchema = z.object({
   bankAccountNo: z.string().optional(),
   bankBranchIfsc: z.string().optional(),
   jurisdiction: z.string().optional(),
+  enableProductImage: z.boolean().optional().default(false),
+  enableMfgProductImage: z.boolean().optional().default(false),
 }).refine(
   (data) => !data.invoiceEditFromDate || !data.invoiceEditToDate || data.invoiceEditFromDate <= data.invoiceEditToDate,
   {
@@ -163,6 +165,8 @@ const Settings = () => {
         bankAccountNo: settings.bankAccountNo || '',
         bankBranchIfsc: settings.bankBranchIfsc || '',
         jurisdiction: settings.jurisdiction || '',
+        enableProductImage: settings.enableProductImage || false,
+        enableMfgProductImage: settings.enableMfgProductImage || false,
       });
     }
   }, [settings, resetStoreForm]);
@@ -654,6 +658,25 @@ const Settings = () => {
                       </div>
                     </div>
                   )}
+                </div>
+              </div>
+
+              <div className="border-t border-[#E2E8F0] pt-4 mt-2">
+                <div className="flex items-center gap-2 text-[#475569] font-bold text-[13px] mb-2">
+                  <span className="text-[#64748B]"><Package size={14} /></span> Product Image Settings
+                </div>
+                <div className="flex flex-col gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" {...registerStore('enableProductImage')} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                    <span className="text-[13px] font-bold text-[#334155]">Enable Product Image Upload (Product Master)</span>
+                  </label>
+                  <p className="text-xs text-gray-500 italic ml-6 -mt-2">If enabled, Product Master shows an image upload field, product thumbnail column, and image preview.</p>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" {...registerStore('enableMfgProductImage')} className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                    <span className="text-[13px] font-bold text-[#334155]">Enable Product Image Upload (Product Mfg)</span>
+                  </label>
+                  <p className="text-xs text-gray-500 italic ml-6 -mt-2">If enabled, Manufacturing Product Master separately shows an image upload field, thumbnail column, and image preview.</p>
                 </div>
               </div>
 

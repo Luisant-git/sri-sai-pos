@@ -172,6 +172,7 @@ model Product {
   unitId                     Int
   supplierId                 Int?
   hsnCode                    String?
+  imageUrl                   String?
   purchaseRate               Decimal               @default(0)
   sellingRate                Decimal               @default(0)
   wholesaleRate              Decimal               @default(0)
@@ -457,6 +458,8 @@ model Settings {
   bankAccountNo           String?
   bankBranchIfsc          String?
   jurisdiction            String?
+  enableProductImage      Boolean  @default(false)
+  enableMfgProductImage   Boolean  @default(false)
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
   estimationPrintFormat   String   @default("A4")

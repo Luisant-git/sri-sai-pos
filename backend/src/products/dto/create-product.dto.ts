@@ -1,12 +1,13 @@
-import { IsString, IsOptional, IsNumber, IsInt, Min, IsBoolean, IsArray } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsInt, Min, IsBoolean, IsArray, IsNotEmpty } from 'class-validator';
 
 export class CreateProductDto {
   @IsString()
+  @IsNotEmpty()
   name: string;
 
   @IsString()
-  @IsOptional()
-  code?: string;
+  @IsNotEmpty()
+  code: string;
 
   @IsString()
   @IsOptional()
@@ -70,6 +71,10 @@ export class CreateProductDto {
   @IsString()
   @IsOptional()
   hsnCode?: string;
+
+  @IsString()
+  @IsOptional()
+  imageUrl?: string | null;
 
   @IsBoolean()
   @IsOptional()

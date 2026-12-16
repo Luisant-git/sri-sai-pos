@@ -10,13 +10,17 @@ export class ProductsService {
   async create(createProductDto: CreateProductDto) {
     const { rawMaterials, ...productData } = createProductDto;
     const trimmedCode = (productData.code || '').trim();
-    const resolvedCode = trimmedCode || (await this.getNextCode()).code;
+    if (!trimmedCode) {
+      throw new BadRequestException('Product code is required.');
+    }
+    const normalizedImageUrl = productData.imageUrl ? String(productData.imageUrl).trim() : null;
 
     try {
       return await this.prisma.product.create({
         data: {
           ...productData,
-          code: resolvedCode,
+          code: trimmedCode,
+          imageUrl: normalizedImageUrl,
           rawMaterials: rawMaterials && rawMaterials.length > 0 ? {
             create: rawMaterials.map(rmId => ({
               rawMaterialId: rmId
@@ -29,7 +33,7 @@ export class ProductsService {
       });
     } catch (error: any) {
       if (error?.code === 'P2002') {
-        throw new BadRequestException(`Product code "${resolvedCode}" already exists.`);
+        throw new BadRequestException(`Product code "${trimmedCode}" already exists.`);
       }
       throw error;
     }
@@ -115,6 +119,9 @@ export class ProductsService {
       if (!productData.code) {
         throw new BadRequestException('Product code cannot be empty.');
       }
+    }
+    if (productData.imageUrl !== undefined) {
+      productData.imageUrl = productData.imageUrl ? String(productData.imageUrl).trim() : null;
     }
 
     // If rawMaterials is provided, we need to delete existing and recreate
