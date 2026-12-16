@@ -370,7 +370,7 @@ const POS = () => {
         freeQuantity: Number(item.freeQuantity) || 0,
         stock: getAvailableProductStock(
           products.find((p: any) => !p.isService && Number(p.id) === Number(item.productId)) || item.product,
-          orderData.stockDeducted ? (Number(item.quantity) + (Number(item.freeQuantity) || 0)) : 0
+          0
         ),
         rate: Number(item.rate),
         unit: item.product?.unit?.shortCode || 'Nos',

@@ -243,7 +243,7 @@ const Estimation = () => {
         freeQuantity: Number(item.freeQuantity) || 0,
         stock: getAvailableProductStock(
           products.find((p: any) => Number(p.id) === Number(item.productId)) || item.product,
-          editEstimationData.stockMaintained ? (Number(item.quantity) + (Number(item.freeQuantity) || 0)) : 0
+          0
         ),
         rate: Number(item.rate),
         unit: item.product?.unit?.shortCode || item.product?.unit?.name || 'Nos',
