@@ -864,20 +864,21 @@ const Products = () => {
       {/* View Product Modal */}
       {viewProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg">
-            <div className="bg-[#3B82F6] text-white px-4 py-3 rounded-t-lg flex justify-between items-center">
-              <div className="flex items-center gap-2 font-bold text-[14px]">
-                <Package size={16} /> {viewProduct.name}
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-[#3B82F6] text-white px-3.5 py-1.5 rounded-t-lg flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-1.5 font-bold text-[13px] truncate pr-2">
+                <Package size={14} className="shrink-0" />
+                <span className="truncate">{viewProduct.name}</span>
               </div>
-              <button onClick={() => setViewProduct(null)} className="hover:text-red-300 transition-colors"><X size={18} /></button>
+              <button onClick={() => setViewProduct(null)} className="hover:text-red-300 transition-colors p-0.5 shrink-0"><X size={16} /></button>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-3 text-[13px]">
+            <div className="p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[13px] overflow-y-auto">
               {settings?.enableProductImage && viewProduct.imageUrl && (
-                <div className="col-span-2 flex justify-center bg-slate-50 rounded p-3 border border-slate-200">
+                <div className="col-span-2 sm:col-span-3 flex justify-center bg-slate-50 rounded p-2.5 border border-slate-200">
                   <img
                     src={viewProduct.imageUrl}
                     alt={viewProduct.name}
-                    className="max-h-40 object-contain rounded"
+                    className="max-h-36 object-contain rounded"
                   />
                 </div>
               )}
@@ -903,8 +904,8 @@ const Products = () => {
                 </div>
               ))}
             </div>
-            <div className="px-5 pb-4 flex justify-end">
-              <button onClick={() => setViewProduct(null)} className="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded text-[12px]">Close</button>
+            <div className="px-4 py-2.5 border-t border-gray-100 flex justify-end shrink-0">
+              <button onClick={() => setViewProduct(null)} className="px-4 py-1.5 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded text-[12px]">Close</button>
             </div>
           </div>
         </div>
