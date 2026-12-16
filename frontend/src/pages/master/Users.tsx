@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, Users as UsersIcon, Shield, Eye, EyeOff } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Users as UsersIcon, Shield, Eye, EyeOff, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 
@@ -162,59 +162,69 @@ export default function Users() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 text-gray-600 text-sm border-b border-gray-200">
-                <th className="px-6 py-4 font-semibold w-[300px]">User</th>
-                <th className="px-6 py-4 font-semibold w-[250px]">Username</th>
+                <th className="px-6 py-4 font-semibold">User</th>
+                <th className="px-6 py-4 font-semibold">Username</th>
+                <th className="px-6 py-4 font-semibold">Contact Numbers</th>
                 <th className="px-6 py-4 font-semibold">Role</th>
                 <th className="px-6 py-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {loading ? (
-                <tr><td colSpan={4} className="p-8 text-center text-gray-500">Loading...</td></tr>
+                <tr><td colSpan={5} className="p-8 text-center text-gray-500">Loading...</td></tr>
               ) : filteredUsers.length === 0 ? (
-                <tr><td colSpan={4} className="p-8 text-center text-gray-500">No users found</td></tr>
+                <tr><td colSpan={5} className="p-8 text-center text-gray-500">No users found</td></tr>
               ) : (
                 filteredUsers.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-3 font-medium text-gray-800">
+                    <td className="px-6 py-3.5 font-medium text-gray-800 align-middle">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold shrink-0">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
-                        <div>
-                          <div>{user.name}</div>
-                          <div className="flex flex-wrap gap-1 mt-0.5">
-                            {user.vehicleNo && (
-                              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                {user.vehicleNo}
-                              </span>
-                            )}
-                            {user.driverPhone && (
-                              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                Driver: {user.driverPhone}
-                              </span>
-                            )}
-                            {user.salesPersonPhone && (
-                              <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                Sales: {user.salesPersonPhone}
-                              </span>
-                            )}
-                          </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-gray-900 truncate">{user.name}</div>
+                          {user.vehicleNo && (
+                            <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                              {user.vehicleNo}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-3 text-gray-600 font-medium">{user.username}</td>
-                    <td className="px-6 py-3">
+                    <td className="px-6 py-3.5 text-gray-600 font-medium align-middle whitespace-nowrap">{user.username}</td>
+                    <td className="px-6 py-3.5 align-middle">
+                      {(user.driverPhone || user.salesPersonPhone) ? (
+                        <div className="flex flex-col gap-1 items-start">
+                          {user.driverPhone && (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                              <Phone size={11} className="shrink-0" />
+                              <span>Driver: {user.driverPhone}</span>
+                            </span>
+                          )}
+                          {user.salesPersonPhone && (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                              <Phone size={11} className="shrink-0" />
+                              <span>Sales: {user.salesPersonPhone}</span>
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-gray-400 text-xs">-</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-3.5 align-middle">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 whitespace-nowrap">
                         <Shield size={16} />
                         {user.role?.name || 'No Role'}
                       </span>
                     </td>
-                    <td className="px-6 py-3 text-right space-x-2 whitespace-nowrap">
+                    <td className="px-6 py-3.5 text-right space-x-2 whitespace-nowrap align-middle">
                       <Link
                         to="/master/permissions"
                         state={{ roleId: user.roleId }}
@@ -244,19 +254,92 @@ export default function Users() {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-gray-200">
+          {loading ? (
+            <div className="p-8 text-center text-gray-500">Loading...</div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="p-8 text-center text-gray-500">No users found</div>
+          ) : (
+            filteredUsers.map((user) => (
+              <div key={user.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold shrink-0">
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-gray-900 truncate">{user.name}</div>
+                      <div className="text-xs text-gray-500 font-medium truncate">@{user.username}</div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 shrink-0">
+                    <Shield size={13} />
+                    {user.role?.name || 'No Role'}
+                  </span>
+                </div>
+
+                {(user.vehicleNo || user.driverPhone || user.salesPersonPhone) && (
+                  <div className="flex flex-wrap gap-1.5 pl-[52px]">
+                    {user.vehicleNo && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {user.vehicleNo}
+                      </span>
+                    )}
+                    {user.driverPhone && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        <Phone size={11} />
+                        Driver: {user.driverPhone}
+                      </span>
+                    )}
+                    {user.salesPersonPhone && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        <Phone size={11} />
+                        Sales: {user.salesPersonPhone}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-1 pt-2 border-t border-gray-100">
+                  <Link
+                    to="/master/permissions"
+                    state={{ roleId: user.roleId }}
+                    className="px-2.5 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                  >
+                    <Shield size={14} /> Permissions
+                  </Link>
+                  <button
+                    onClick={() => openModal(user)}
+                    className="px-2.5 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                  >
+                    <Edit2 size={14} /> Edit
+                  </button>
+                  <button
+                    onClick={() => openDeleteModal(user.id)}
+                    className="px-2.5 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
                 <UsersIcon className="text-blue-600" size={24} />
                 {formData.id ? 'Edit User' : 'New User'}
               </h2>
             </div>
 
-            <form onSubmit={handleSave} className="p-6">
+            <form onSubmit={handleSave} className="p-6 overflow-y-auto flex-1">
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Full Name</label>
