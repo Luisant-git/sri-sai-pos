@@ -1583,7 +1583,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
           }
           @media print {
             @page {
-              size: ${printFormat === 'thermal' ? '80mm auto' : printFormat === 'a5' ? 'A5 landscape' : 'A4 portrait'};
+              size: ${printFormat === 'thermal' ? '80mm auto' : 'A4 portrait'};
               margin: ${printFormat === 'thermal' ? '3mm' : printFormat === 'a5' ? '5mm 6mm' : '7mm 8mm'};
             }
             html, body {
@@ -1666,7 +1666,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
           <div id="invoice-print-portal-paper" className={`bg-white shadow-sm flex flex-col shrink-0 print:w-full print:max-w-none print:shadow-none ${printFormat === 'thermal'
               ? 'w-[80mm] min-h-0 print:min-h-0'
               : printFormat === 'a5'
-                ? `w-full max-w-[210mm] sm:w-[210mm] min-h-0 sm:min-h-[148mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[132mm]'}`
+                ? `w-full max-w-[210mm] sm:w-[210mm] min-h-0 sm:min-h-[148mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[138mm]'}`
                 : `w-full max-w-[210mm] sm:w-[210mm] min-h-0 sm:min-h-[297mm] ${isLongInvoice ? 'print:block print:min-h-0' : 'print:min-h-[272mm]'}`
             }`}>
             {printFormat === 'thermal' ? <ThermalContent /> : <InvoiceContent />}
