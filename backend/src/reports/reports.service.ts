@@ -5,57 +5,186 @@ import { PrismaService } from '../prisma/prisma.service';
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getProfitLoss(fromDateStr?: string, toDateStr?: string) {
+  private buildUtcDateWhere(fromDateStr?: string, toDateStr?: string) {
     const whereDate: any = {};
     if (fromDateStr || toDateStr) {
       whereDate.date = {};
       if (fromDateStr) {
-        whereDate.date.gte = new Date(fromDateStr);
+        whereDate.date.gte = new Date(`${fromDateStr}T00:00:00.000Z`);
       }
       if (toDateStr) {
-        const toDate = new Date(toDateStr);
-        toDate.setHours(23, 59, 59, 999);
-        whereDate.date.lte = toDate;
+        whereDate.date.lte = new Date(`${toDateStr}T23:59:59.999Z`);
       }
     }
+    return whereDate;
+  }
 
-    // 1. Gross Sales Revenue
-    const sales = await this.prisma.sale.aggregate({
-      where: whereDate,
-      _sum: { grandTotal: true },
+  private buildExpenseDateWhere(fromDateStr?: string, toDateStr?: string) {
+    const whereDate: any = {};
+    if (fromDateStr || toDateStr) {
+      whereDate.date = {};
+      if (fromDateStr) {
+        whereDate.date.gte = new Date(`${fromDateStr}T00:00:00+08:00`);
+      }
+      if (toDateStr) {
+        whereDate.date.lte = new Date(`${toDateStr}T23:59:59.999+08:00`);
+      }
+    }
+    return whereDate;
+  }
+
+  async getProfitLoss(fromDateStr?: string, toDateStr?: string) {
+    const whereDateUtc = this.buildUtcDateWhere(fromDateStr, toDateStr);
+    const whereDateExpense = this.buildExpenseDateWhere(fromDateStr, toDateStr);
+
+    // 1. Product / POS Sales (excluding GST/tax)
+    const salesAgg = await this.prisma.sale.aggregate({
+      where: whereDateUtc,
+      _sum: { grandTotal: true, tax: true },
     });
-    const grossSales = Number(sales._sum.grandTotal || 0);
+    const productSales =
+      Number(salesAgg._sum.grandTotal || 0) - Number(salesAgg._sum.tax || 0);
+
+    // Standalone Service Sales (excluding GST/tax)
+    const serviceSalesAgg = await this.prisma.serviceSale.aggregate({
+      where: whereDateUtc,
+      _sum: { grandTotal: true, tax: true },
+    });
+    const serviceSales =
+      Number(serviceSalesAgg._sum.grandTotal || 0) -
+      Number(serviceSalesAgg._sum.tax || 0);
+
+    const grossSales = productSales + serviceSales;
 
     // 2. Sales Returns
-    const salesReturns = await this.prisma.salesReturn.aggregate({
-      where: whereDate,
+    const salesReturnsAgg = await this.prisma.salesReturn.aggregate({
+      where: whereDateUtc,
       _sum: { totalAmount: true },
     });
-    const totalSalesReturns = Number(salesReturns._sum.totalAmount || 0);
+    const totalSalesReturns = Number(salesReturnsAgg._sum.totalAmount || 0);
 
     const netOperatingRevenue = grossSales - totalSalesReturns;
 
-    // 3. Gross Purchases (Used as COGS here)
-    const purchases = await this.prisma.purchase.aggregate({
-      where: whereDate,
-      _sum: { grandTotal: true },
-    });
-    const grossPurchases = Number(purchases._sum.grandTotal || 0);
+    // 3. True Cost of Goods Sold (COGS) from sold items & returned items
+    const [saleItems, salesReturnItems] = await Promise.all([
+      this.prisma.saleItem.findMany({
+        where: {
+          sale: whereDateUtc,
+          isService: false,
+          productId: { not: null },
+        },
+        select: {
+          productId: true,
+          quantity: true,
+          freeQuantity: true,
+        },
+      }),
+      this.prisma.salesReturnItem.findMany({
+        where: {
+          salesReturn: whereDateUtc,
+        },
+        select: {
+          productId: true,
+          returnQty: true,
+        },
+      }),
+    ]);
 
-    // 4. Purchase Returns
-    const purchaseReturns = await this.prisma.purchaseReturn.aggregate({
-      where: whereDate,
-      _sum: { totalAmount: true },
-    });
-    const totalPurchaseReturns = Number(purchaseReturns._sum.totalAmount || 0);
+    const productIds = Array.from(
+      new Set([
+        ...saleItems.map((i) => i.productId).filter((id): id is number => id !== null),
+        ...salesReturnItems.map((i) => i.productId),
+      ]),
+    );
 
-    const netCogs = grossPurchases - totalPurchaseReturns;
+    const unitCostByProduct = new Map<number, number>();
+    if (productIds.length > 0) {
+      const products = await this.prisma.product.findMany({
+        where: { id: { in: productIds } },
+        select: {
+          id: true,
+          purchaseRate: true,
+          isManufacturingProduct: true,
+        },
+      });
 
+      const zeroRateMfgIds = products
+        .filter((p) => p.isManufacturingProduct && Number(p.purchaseRate || 0) <= 0)
+        .map((p) => p.id);
+
+      const productionUnitCost = new Map<number, number>();
+      if (zeroRateMfgIds.length > 0) {
+        const prods = await this.prisma.production.findMany({
+          where: { finishedProductId: { in: zeroRateMfgIds } },
+          include: { rawMaterial: true },
+        });
+        const agg = new Map<number, { cost: number; qty: number }>();
+        for (const pr of prods) {
+          const prev = agg.get(pr.finishedProductId) || { cost: 0, qty: 0 };
+          prev.cost +=
+            Number(pr.intakeQuantity || 0) * Number(pr.rawMaterial?.purchaseRate || 0);
+          prev.qty += Number(pr.outcomeQuantity || 0);
+          agg.set(pr.finishedProductId, prev);
+        }
+        for (const [pid, val] of agg.entries()) {
+          if (val.qty > 0) {
+            productionUnitCost.set(pid, val.cost / val.qty);
+          }
+        }
+      }
+
+      for (const p of products) {
+        let unitCost = Number(p.purchaseRate || 0);
+        if (unitCost <= 0 && p.isManufacturingProduct) {
+          unitCost = productionUnitCost.get(p.id) || 0;
+        }
+        unitCostByProduct.set(p.id, unitCost);
+      }
+    }
+
+    let soldItemsCost = 0;
+    for (const item of saleItems) {
+      if (!item.productId) continue;
+      const unitCost = unitCostByProduct.get(item.productId) || 0;
+      const qtyOut = Number(item.quantity || 0) + Number(item.freeQuantity || 0);
+      soldItemsCost += qtyOut * unitCost;
+    }
+
+    let returnedItemsCost = 0;
+    for (const ret of salesReturnItems) {
+      const unitCost = unitCostByProduct.get(ret.productId) || 0;
+      returnedItemsCost += Number(ret.returnQty || 0) * unitCost;
+    }
+
+    const netCogs = soldItemsCost - returnedItemsCost;
     const grossProfit = netOperatingRevenue - netCogs;
+
+    // 4. Purchases Summary (Informational reference, excl. tax)
+    const [purchasesAgg, rawMatPurchasesAgg, purchaseReturnsAgg] = await Promise.all([
+      this.prisma.purchase.aggregate({
+        where: whereDateUtc,
+        _sum: { grandTotal: true, tax: true },
+      }),
+      this.prisma.rawMaterialPurchase.aggregate({
+        where: whereDateUtc,
+        _sum: { grandTotal: true, tax: true },
+      }),
+      this.prisma.purchaseReturn.aggregate({
+        where: whereDateUtc,
+        _sum: { totalAmount: true },
+      }),
+    ]);
+
+    const grossPurchases =
+      (Number(purchasesAgg._sum.grandTotal || 0) - Number(purchasesAgg._sum.tax || 0)) +
+      (Number(rawMatPurchasesAgg._sum.grandTotal || 0) -
+        Number(rawMatPurchasesAgg._sum.tax || 0));
+    const totalPurchaseReturns = Number(purchaseReturnsAgg._sum.totalAmount || 0);
+    const netPurchases = grossPurchases - totalPurchaseReturns;
 
     // 5. Operating Expenses (Itemized by Category)
     const expenses = await this.prisma.expense.findMany({
-      where: whereDate,
+      where: whereDateExpense,
       include: { category: true },
     });
 
@@ -72,7 +201,7 @@ export class ReportsService {
       expensesByCategory[catName] += amount;
     }
 
-    const itemizedExpenses = Object.keys(expensesByCategory).map(name => ({
+    const itemizedExpenses = Object.keys(expensesByCategory).map((name) => ({
       name,
       amount: expensesByCategory[name],
     }));
@@ -80,13 +209,18 @@ export class ReportsService {
     const netProfit = grossProfit - totalExpenses;
 
     return {
+      productSales,
+      serviceSales,
       grossSales,
       totalSalesReturns,
       netOperatingRevenue,
-      grossPurchases,
-      totalPurchaseReturns,
+      soldItemsCost,
+      returnedItemsCost,
       netCogs,
       grossProfit,
+      grossPurchases,
+      totalPurchaseReturns,
+      netPurchases,
       itemizedExpenses,
       totalExpenses,
       netProfit,
