@@ -11,8 +11,8 @@ import { exportTableToPdf, type PdfColumn } from '../../utils/exportPdf';
 
 const ProfitLossReport = () => {
   const { formatCurrency, settings } = useSettings();
-  const [fromDate, setFromDate] = useState(() => format(startOfMonth(new Date()), 'yyyy-MM-dd'));
-  const [toDate, setToDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [activePreset, setActivePreset] = useState<string>('month');
 
   const { data: pnl, isLoading, refetch } = useQuery({
@@ -51,33 +51,29 @@ const ProfitLossReport = () => {
   if (!pnl && !isLoading) return <div className="p-4">Failed to load data.</div>;
 
   const safePnl = pnl || {
-    productSales: 0,
-    serviceSales: 0,
     grossSales: 0,
     totalSalesReturns: 0,
     netOperatingRevenue: 0,
-    soldItemsCost: 0,
-    returnedItemsCost: 0,
-    netCogs: 0,
-    grossProfit: 0,
     grossPurchases: 0,
     totalPurchaseReturns: 0,
-    netPurchases: 0,
+    netCogs: 0,
+    grossProfit: 0,
     itemizedExpenses: [],
     totalExpenses: 0,
     netProfit: 0,
   };
 
   const chartData = pnl ? [
-    { name: 'Total Sales', value: safePnl.grossSales, color: '#2563EB' },
+    { name: 'Gross Sales', value: safePnl.grossSales, color: '#2563EB' },
     { name: 'Sales Returns', value: safePnl.totalSalesReturns, color: '#93C5FD' },
-    { name: 'Sold Item Cost', value: safePnl.netCogs, color: '#D97706' },
-    { name: 'Expenses', value: safePnl.totalExpenses, color: '#EF4444' },
+    { name: 'Purchases', value: safePnl.grossPurchases, color: '#D97706' },
+    { name: 'Purchase Returns', value: safePnl.totalPurchaseReturns, color: '#FCD34D' },
+    { name: 'Operating Expenses', value: safePnl.totalExpenses, color: '#EF4444' },
   ] : [];
 
   const barData = pnl ? [
-    { name: 'Net Sales', amount: safePnl.netOperatingRevenue, fill: '#2563EB' },
-    { name: 'Item Cost', amount: safePnl.netCogs, fill: '#D97706' },
+    { name: 'Revenue', amount: safePnl.netOperatingRevenue, fill: '#2563EB' },
+    { name: 'COGS', amount: safePnl.netCogs, fill: '#D97706' },
     { name: 'Expenses', amount: safePnl.totalExpenses, fill: '#EF4444' },
     { name: 'Net Profit', amount: safePnl.netProfit, fill: safePnl.netProfit >= 0 ? '#10B981' : '#EF4444' },
   ] : [];
@@ -141,33 +137,21 @@ const ProfitLossReport = () => {
           <button
             onClick={() => {
               const exportData = [
-                { 'Particulars': '1. SALES (EXCL. TAX)', 'Amount': '' },
-                ...(Number(safePnl.serviceSales || 0) > 0
-                  ? [
-                      { 'Particulars': 'Product Sales', 'Amount': safePnl.productSales },
-                      { 'Particulars': 'Service Sales', 'Amount': safePnl.serviceSales },
-                    ]
-                  : [{ 'Particulars': 'Total Sales', 'Amount': safePnl.grossSales }]),
-                { 'Particulars': 'Less: Sales Returns', 'Amount': -safePnl.totalSalesReturns },
-                { 'Particulars': 'Net Sales', 'Amount': safePnl.netOperatingRevenue },
+                { 'Particulars': 'I. OPERATING REVENUE', 'Amount': '' },
+                { 'Particulars': 'Gross Sales', 'Amount': safePnl.grossSales },
+                { 'Particulars': 'Sales Returns', 'Amount': -safePnl.totalSalesReturns },
+                { 'Particulars': 'NET OPERATING REVENUE', 'Amount': safePnl.netOperatingRevenue },
                 { 'Particulars': '', 'Amount': '' },
-                { 'Particulars': '2. COST OF SOLD ITEMS', 'Amount': '' },
-                { 'Particulars': 'Sold Items Cost', 'Amount': safePnl.soldItemsCost ?? safePnl.netCogs },
-                ...(Number(safePnl.returnedItemsCost || 0) > 0
-                  ? [{ 'Particulars': 'Less: Returned Items Cost', 'Amount': -safePnl.returnedItemsCost }]
-                  : []),
-                { 'Particulars': 'Total Cost of Sold Items', 'Amount': safePnl.netCogs },
-                { 'Particulars': 'Gross Profit', 'Amount': safePnl.grossProfit },
-                { 'Particulars': '', 'Amount': '' },
-                { 'Particulars': '3. EXPENSES', 'Amount': '' },
-                { 'Particulars': 'Total Expenses', 'Amount': safePnl.totalExpenses },
-                { 'Particulars': '', 'Amount': '' },
-                { 'Particulars': safePnl.netProfit < 0 ? 'NET LOSS' : 'NET PROFIT', 'Amount': safePnl.netProfit },
-                { 'Particulars': '', 'Amount': '' },
-                { 'Particulars': '4. PURCHASES SUMMARY (INFO ONLY)', 'Amount': '' },
-                { 'Particulars': 'Total Purchases', 'Amount': safePnl.grossPurchases },
+                { 'Particulars': 'II. COST OF GOODS SOLD', 'Amount': '' },
+                { 'Particulars': 'Add: Gross Purchases', 'Amount': safePnl.grossPurchases },
                 { 'Particulars': 'Less: Purchase Returns', 'Amount': -safePnl.totalPurchaseReturns },
-                { 'Particulars': 'Net Purchases', 'Amount': safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns) }
+                { 'Particulars': 'NET COST OF GOODS SOLD', 'Amount': safePnl.netCogs },
+                { 'Particulars': 'GROSS PROFIT', 'Amount': safePnl.grossProfit },
+                { 'Particulars': '', 'Amount': '' },
+                { 'Particulars': 'III. OPERATING EXPENSES', 'Amount': '' },
+                { 'Particulars': 'TOTAL OPERATING EXPENSES', 'Amount': safePnl.totalExpenses },
+                { 'Particulars': '', 'Amount': '' },
+                { 'Particulars': 'NET PROFIT FOR PERIOD', 'Amount': safePnl.netProfit }
               ];
               exportToExcel(exportData, `PNL_Statement_${fromDate || 'all'}_to_${toDate || 'all'}`, {
                 shopName: settings?.shopName || 'MY SHOP',
@@ -185,33 +169,21 @@ const ProfitLossReport = () => {
                 { header: 'Amount', dataKey: 'value' },
               ];
               const rows = [
-                { label: '1. SALES (EXCL. TAX)', value: '' },
-                ...(Number(safePnl.serviceSales || 0) > 0
-                  ? [
-                      { label: 'Product Sales', value: formatCurrency(safePnl.productSales) },
-                      { label: 'Service Sales', value: formatCurrency(safePnl.serviceSales) },
-                    ]
-                  : [{ label: 'Total Sales', value: formatCurrency(safePnl.grossSales) }]),
-                { label: 'Less: Sales Returns', value: `-${formatCurrency(safePnl.totalSalesReturns)}` },
-                { label: 'Net Sales', value: formatCurrency(safePnl.netOperatingRevenue) },
+                { label: 'I. OPERATING REVENUE', value: '' },
+                { label: 'Gross Sales', value: formatCurrency(safePnl.grossSales) },
+                { label: 'Sales Returns', value: `-${formatCurrency(safePnl.totalSalesReturns)}` },
+                { label: 'NET OPERATING REVENUE', value: formatCurrency(safePnl.netOperatingRevenue) },
                 { label: '', value: '' },
-                { label: '2. COST OF SOLD ITEMS', value: '' },
-                { label: 'Sold Items Cost', value: formatCurrency(safePnl.soldItemsCost ?? safePnl.netCogs) },
-                ...(Number(safePnl.returnedItemsCost || 0) > 0
-                  ? [{ label: 'Less: Returned Items Cost', value: `-${formatCurrency(safePnl.returnedItemsCost)}` }]
-                  : []),
-                { label: 'Total Cost of Sold Items', value: formatCurrency(safePnl.netCogs) },
-                { label: 'Gross Profit', value: formatCurrency(safePnl.grossProfit) },
-                { label: '', value: '' },
-                { label: '3. EXPENSES', value: '' },
-                { label: 'Total Expenses', value: formatCurrency(safePnl.totalExpenses) },
-                { label: '', value: '' },
-                { label: safePnl.netProfit < 0 ? 'NET LOSS' : 'NET PROFIT', value: formatCurrency(safePnl.netProfit) },
-                { label: '', value: '' },
-                { label: '4. PURCHASES SUMMARY (INFO ONLY)', value: '' },
-                { label: 'Total Purchases', value: formatCurrency(safePnl.grossPurchases) },
+                { label: 'II. COST OF GOODS SOLD', value: '' },
+                { label: 'Add: Gross Purchases', value: formatCurrency(safePnl.grossPurchases) },
                 { label: 'Less: Purchase Returns', value: `-${formatCurrency(safePnl.totalPurchaseReturns)}` },
-                { label: 'Net Purchases', value: formatCurrency(safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns)) },
+                { label: 'NET COST OF GOODS SOLD', value: formatCurrency(safePnl.netCogs) },
+                { label: 'GROSS PROFIT', value: formatCurrency(safePnl.grossProfit) },
+                { label: '', value: '' },
+                { label: 'III. OPERATING EXPENSES', value: '' },
+                { label: 'TOTAL OPERATING EXPENSES', value: formatCurrency(safePnl.totalExpenses) },
+                { label: '', value: '' },
+                { label: 'NET PROFIT FOR PERIOD', value: formatCurrency(safePnl.netProfit) },
               ];
               exportTableToPdf(cols, rows, `PNL_${fromDate || 'all'}_to_${toDate || 'all'}`, `Profit & Loss Statement: ${fromDate || 'All Time'} to ${toDate || 'All Time'}`, settings?.shopName);
             }}
@@ -229,143 +201,121 @@ const ProfitLossReport = () => {
         {/* Left Side: Ledger */}
         <div className="lg:col-span-8 bg-white rounded shadow-sm border border-gray-200 flex flex-col min-h-0 print:border-none print:shadow-none print:h-auto">
           {/* Header */}
-          <div className="bg-[#1F2937] text-white px-4 py-2.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 shrink-0">
+          <div className="bg-[#1F2937] text-white px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 shrink-0">
             <div>
-              <h2 className="text-[15px] font-bold text-[#FBBF24] tracking-wide uppercase m-0 leading-tight">
-                {settings?.shopName || 'PROFIT & LOSS'}
-              </h2>
-              <p className="text-[11px] opacity-80 m-0 leading-tight mt-0.5">Profit &amp; Loss Statement</p>
+              <h2 className="text-[15px] font-bold text-[#FBBF24] tracking-wide uppercase m-0 leading-tight">{settings?.shopName || 'POS SUITE 360'}</h2>
+              <p className="text-[10px] uppercase tracking-wider opacity-80 m-0 leading-tight">Statement of Profit and Loss (P&amp;L Ledger)</p>
             </div>
-            <div className="bg-[#F59E0B] text-black text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+            <div className="bg-[#F59E0B] text-black text-[10px] font-bold px-2 py-0.5 rounded-full">
               {fromDate} to {toDate}
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col px-4 py-2 font-sans text-[12px] overflow-y-auto">
+          <div className="flex-1 flex flex-col px-4 py-1.5 font-sans text-[12px] overflow-y-auto">
             {isLoading ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-3 text-gray-500">
                 <Loader2 className="w-8 h-8 animate-spin text-[#3B82F6]" />
-                <span className="font-bold">Loading P&amp;L data...</span>
+                <span className="font-bold">Loading P&L data...</span>
               </div>
             ) : (
               <>
-                {/* 1. Sales */}
+                {/* 1. Operating Revenue */}
                 <div className="flex justify-between font-bold text-[#1E3A8A] border-b border-gray-200 pb-1 mb-1 shrink-0">
-                  <span>1. SALES (EXCL. TAX)</span>
-                  <span>AMOUNT</span>
+                  <div className="flex items-center gap-2"><span>I. OPERATING REVENUE</span></div>
+                  <div>AMOUNT</div>
                 </div>
 
-                {Number(safePnl.serviceSales || 0) > 0 ? (
-                  <>
-                    <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
-                      <span>Product Sales</span>
-                      <span className="text-right">{formatCurrency(safePnl.productSales)}</span>
-                    </div>
-                    <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
-                      <span>Service Sales</span>
-                      <span className="text-right">{formatCurrency(safePnl.serviceSales)}</span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
-                    <span>Total Sales</span>
-                    <span className="text-right">{formatCurrency(safePnl.grossSales)}</span>
+                <div className="flex justify-between py-1 text-gray-700 shrink-0">
+                  <span>Gross Sales Revenue (Cash & Credit Sales)</span>
+                  <div className="flex gap-4">
+                    <span className="text-gray-400 text-[10px] w-20 text-right">Total Sales</span>
+                    <span className="font-bold w-20 text-right">{formatCurrency(safePnl.grossSales)}</span>
                   </div>
-                )}
-
-                <div className="flex justify-between py-1 font-bold text-[#EF4444] border-b border-gray-100 mb-1 shrink-0">
-                  <span>Less: Sales Returns</span>
-                  <span className="text-right">- {formatCurrency(safePnl.totalSalesReturns)}</span>
                 </div>
 
-                <div className="flex justify-between py-1.5 text-[#2563EB] font-extrabold text-[13px] bg-blue-50/50 px-2 rounded mb-2.5 shrink-0">
-                  <span>Net Sales</span>
+                <div className="flex justify-between py-1 text-[#EF4444] border-b border-gray-100 mb-1 shrink-0">
+                  <span>Less: Sales Returns</span>
+                  <div className="flex gap-4">
+                    <span className="opacity-70 text-[10px] w-20 text-right">Returns</span>
+                    <span className="font-bold w-20 text-right">- {formatCurrency(safePnl.totalSalesReturns)}</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between py-1 text-[#2563EB] font-bold text-[13px] bg-blue-50/50 px-2 rounded mb-2 shrink-0">
+                  <span>NET OPERATING REVENUE</span>
                   <span>{formatCurrency(safePnl.netOperatingRevenue)}</span>
                 </div>
 
-                {/* 2. Cost of Sold Items */}
+                {/* 2. COGS */}
                 <div className="flex justify-between font-bold text-[#D97706] border-b border-gray-200 pb-1 mb-1 shrink-0">
-                  <span>2. COST OF SOLD ITEMS</span>
-                  <span>AMOUNT</span>
+                  <div className="flex items-center gap-2"><span>II. COST OF GOODS SOLD (COGS)</span></div>
+                  <div>AMOUNT</div>
                 </div>
 
-                <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
-                  <span>Sold Items Cost</span>
-                  <span className="text-right">{formatCurrency(safePnl.soldItemsCost ?? safePnl.netCogs)}</span>
-                </div>
-
-                {Number(safePnl.returnedItemsCost || 0) > 0 && (
-                  <div className="flex justify-between py-1 font-bold text-[#059669] border-b border-gray-100 mb-1 shrink-0">
-                    <span>Less: Returned Items Cost</span>
-                    <span className="text-right">- {formatCurrency(safePnl.returnedItemsCost)}</span>
+                <div className="flex justify-between py-1 text-gray-700 shrink-0">
+                  <span>Gross Purchases</span>
+                  <div className="flex gap-4">
+                    <span className="text-gray-400 text-[10px] w-20 text-right">Total Purchases</span>
+                    <span className="font-bold w-20 text-right">{formatCurrency(safePnl.grossPurchases)}</span>
                   </div>
-                )}
+                </div>
 
-                <div className="flex justify-between py-1.5 font-extrabold text-[13px] px-2 mb-2 text-gray-900 bg-gray-50 rounded shrink-0">
-                  <span>Total Cost of Sold Items</span>
+                <div className="flex justify-between py-1 text-[#059669] border-b border-gray-100 mb-1 shrink-0">
+                  <span>Less: Purchase Returns</span>
+                  <div className="flex gap-4">
+                    <span className="opacity-70 text-[10px] w-20 text-right">Returns</span>
+                    <span className="font-bold w-20 text-right">- {formatCurrency(safePnl.totalPurchaseReturns)}</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between py-1 font-bold text-[13px] px-2 mb-2 text-gray-800 bg-gray-50 rounded shrink-0">
+                  <span>NET COST OF GOODS SOLD (COGS)</span>
                   <span>{formatCurrency(safePnl.netCogs)}</span>
                 </div>
 
-                <div className="flex justify-between py-1.5 text-black font-extrabold text-[13px] border-y-2 border-gray-200 mb-2.5 items-center px-2 shrink-0">
-                  <span>Gross Profit <span className="text-[11px] font-bold text-gray-600">({grossProfitMargin.toFixed(1)}%)</span></span>
-                  <span>{formatCurrency(safePnl.grossProfit)}</span>
+                <div className="flex justify-between py-1.5 text-black font-bold text-[14px] border-y-2 border-gray-200 mb-2 items-center px-2 shrink-0">
+                  <span>GROSS PROFIT (NET REVENUE - COGS)</span>
+                  <div className="flex flex-col items-end leading-tight">
+                    <span>{formatCurrency(safePnl.grossProfit)}</span>
+                    <span className="text-[10px] text-gray-400 font-normal">({grossProfitMargin.toFixed(1)}%)</span>
+                  </div>
                 </div>
 
-                {/* 3. Expenses */}
+                {/* 3. Operating Expenses */}
                 <div className="flex justify-between font-bold text-[#4B5563] border-b border-gray-200 pb-1 mb-1 shrink-0">
-                  <span>3. EXPENSES</span>
-                  <span>AMOUNT</span>
+                  <div className="flex items-center gap-2"><span>III. OPERATING EXPENSES (ITEMIZED)</span></div>
+                  <div>AMOUNT</div>
                 </div>
 
                 {safePnl.itemizedExpenses.length === 0 ? (
-                  <div className="flex justify-between items-center py-1.5 text-gray-500 font-semibold italic text-[11px] border-b border-gray-100 mb-1 shrink-0">
-                    <span>No expenses recorded for this period</span>
-                    <span className="font-bold not-italic text-gray-700">{formatCurrency(0)}</span>
+                  <div className="py-1 text-gray-400 italic text-[11px] border-b border-gray-100 mb-1 shrink-0">
+                    No operating expenses recorded for this period
+                    <span className="float-right font-normal text-gray-400">{formatCurrency(0)}</span>
                   </div>
                 ) : (
                   <div className="mb-1 border-b border-gray-100 pb-1 overflow-y-auto min-h-0">
                     {safePnl.itemizedExpenses.map((exp: any, idx: number) => (
-                      <div key={idx} className="flex justify-between py-0.5 font-bold text-gray-800 hover:bg-gray-50 px-2 rounded">
+                      <div key={idx} className="flex justify-between py-0.5 text-gray-700 hover:bg-gray-50 px-2 rounded">
                         <span>{exp.name}</span>
-                        <span>{formatCurrency(exp.amount)}</span>
+                        <span className="font-bold text-gray-600">{formatCurrency(exp.amount)}</span>
                       </div>
                     ))}
                   </div>
                 )}
 
-                <div className="flex justify-between py-1.5 font-extrabold text-[13px] px-2 text-gray-900 shrink-0">
-                  <span>Total Expenses</span>
+                <div className="flex justify-between py-1 font-bold text-[13px] px-2 mt-auto text-gray-800 shrink-0">
+                  <span>TOTAL OPERATING EXPENSES</span>
                   <span className="text-[#EF4444]">{formatCurrency(safePnl.totalExpenses)}</span>
-                </div>
-
-                {/* 4. Purchases Summary (Info Only - Not Deducted From Profit) */}
-                <div className="mt-auto mb-2 bg-amber-50/70 border border-amber-300 rounded-md p-2.5 shrink-0">
-                  <div className="flex justify-between font-extrabold text-[#92400E] border-b border-amber-200 pb-1 mb-1 text-[11px]">
-                    <span>4. PURCHASES SUMMARY (INFO ONLY)</span>
-                    <span>AMOUNT</span>
-                  </div>
-                  <div className="flex justify-between py-0.5 font-bold text-gray-900">
-                    <span>Total Purchases</span>
-                    <span>{formatCurrency(safePnl.grossPurchases)}</span>
-                  </div>
-                  <div className="flex justify-between py-0.5 font-bold text-[#059669]">
-                    <span>Less: Purchase Returns</span>
-                    <span>- {formatCurrency(safePnl.totalPurchaseReturns)}</span>
-                  </div>
-                  <div className="flex justify-between py-1 mt-1 border-t border-amber-200 font-extrabold text-[13px] text-gray-900">
-                    <span>Net Purchases <span className="text-[10px] font-bold text-[#92400E]">(Stock bought, not deducted from profit)</span></span>
-                    <span>{formatCurrency(safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns))}</span>
-                  </div>
                 </div>
               </>
             )}
           </div>
 
           {/* Footer - Net Profit */}
-          <div className={`${isLoss ? 'bg-[#EF4444]' : 'bg-[#10B981]'} text-white px-4 py-3 sm:py-2.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 shrink-0`}>
+          <div className={`${isLoss ? 'bg-[#EF4444]' : 'bg-[#10B981]'} text-white px-4 py-3 sm:py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 shrink-0`}>
             <div>
-              <h3 className="text-[15px] sm:text-[18px] font-bold tracking-wider m-0 leading-tight">NET {isLoss ? 'LOSS' : 'PROFIT'}</h3>
-              <p className="text-[11px] opacity-90 m-0 leading-tight mt-0.5">Net Sales &minus; Sold Items Cost &minus; Expenses</p>
+              <h3 className="text-[15px] sm:text-[18px] font-bold tracking-wider m-0 leading-tight">NET {isLoss ? 'LOSS' : 'PROFIT'} FOR PERIOD</h3>
+              <p className="text-[10px] opacity-90 m-0 leading-tight mt-0.5">Gross Profit less Operating Expenses</p>
             </div>
             <div className="flex flex-col items-end leading-tight">
               <span className="text-[22px] font-bold">{formatCurrency(safePnl.netProfit)}</span>
@@ -387,7 +337,7 @@ const ProfitLossReport = () => {
                   <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
                     <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} axisLine={false} tickLine={false} />
-                    <YAxis tickFormatter={(val) => `${settings?.currencySymbol || '₹'} ${val}`} tick={{ fontSize: 9 }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={(val) => `RS ${val}`} tick={{ fontSize: 9 }} axisLine={false} tickLine={false} />
                     <Tooltip cursor={{ fill: 'transparent' }} formatter={(val) => formatCurrency(val as number)} contentStyle={{ fontSize: '11px', borderRadius: '4px' }} />
                     <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={40}>
                       {barData.map((entry, index) => (
