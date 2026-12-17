@@ -162,7 +162,12 @@ const ProfitLossReport = () => {
                 { 'Particulars': '3. EXPENSES', 'Amount': '' },
                 { 'Particulars': 'Total Expenses', 'Amount': safePnl.totalExpenses },
                 { 'Particulars': '', 'Amount': '' },
-                { 'Particulars': safePnl.netProfit < 0 ? 'NET LOSS' : 'NET PROFIT', 'Amount': safePnl.netProfit }
+                { 'Particulars': safePnl.netProfit < 0 ? 'NET LOSS' : 'NET PROFIT', 'Amount': safePnl.netProfit },
+                { 'Particulars': '', 'Amount': '' },
+                { 'Particulars': '4. PURCHASES SUMMARY (INFO ONLY)', 'Amount': '' },
+                { 'Particulars': 'Total Purchases', 'Amount': safePnl.grossPurchases },
+                { 'Particulars': 'Less: Purchase Returns', 'Amount': -safePnl.totalPurchaseReturns },
+                { 'Particulars': 'Net Purchases', 'Amount': safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns) }
               ];
               exportToExcel(exportData, `PNL_Statement_${fromDate || 'all'}_to_${toDate || 'all'}`, {
                 shopName: settings?.shopName || 'MY SHOP',
@@ -202,6 +207,11 @@ const ProfitLossReport = () => {
                 { label: 'Total Expenses', value: formatCurrency(safePnl.totalExpenses) },
                 { label: '', value: '' },
                 { label: safePnl.netProfit < 0 ? 'NET LOSS' : 'NET PROFIT', value: formatCurrency(safePnl.netProfit) },
+                { label: '', value: '' },
+                { label: '4. PURCHASES SUMMARY (INFO ONLY)', value: '' },
+                { label: 'Total Purchases', value: formatCurrency(safePnl.grossPurchases) },
+                { label: 'Less: Purchase Returns', value: `-${formatCurrency(safePnl.totalPurchaseReturns)}` },
+                { label: 'Net Purchases', value: formatCurrency(safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns)) },
               ];
               exportTableToPdf(cols, rows, `PNL_${fromDate || 'all'}_to_${toDate || 'all'}`, `Profit & Loss Statement: ${fromDate || 'All Time'} to ${toDate || 'All Time'}`, settings?.shopName);
             }}
@@ -247,28 +257,28 @@ const ProfitLossReport = () => {
 
                 {Number(safePnl.serviceSales || 0) > 0 ? (
                   <>
-                    <div className="flex justify-between py-1 text-gray-700 shrink-0">
+                    <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
                       <span>Product Sales</span>
-                      <span className="font-bold text-right">{formatCurrency(safePnl.productSales)}</span>
+                      <span className="text-right">{formatCurrency(safePnl.productSales)}</span>
                     </div>
-                    <div className="flex justify-between py-1 text-gray-700 shrink-0">
+                    <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
                       <span>Service Sales</span>
-                      <span className="font-bold text-right">{formatCurrency(safePnl.serviceSales)}</span>
+                      <span className="text-right">{formatCurrency(safePnl.serviceSales)}</span>
                     </div>
                   </>
                 ) : (
-                  <div className="flex justify-between py-1 text-gray-700 shrink-0">
+                  <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
                     <span>Total Sales</span>
-                    <span className="font-bold text-right">{formatCurrency(safePnl.grossSales)}</span>
+                    <span className="text-right">{formatCurrency(safePnl.grossSales)}</span>
                   </div>
                 )}
 
-                <div className="flex justify-between py-1 text-[#EF4444] border-b border-gray-100 mb-1 shrink-0">
+                <div className="flex justify-between py-1 font-bold text-[#EF4444] border-b border-gray-100 mb-1 shrink-0">
                   <span>Less: Sales Returns</span>
-                  <span className="font-bold text-right">- {formatCurrency(safePnl.totalSalesReturns)}</span>
+                  <span className="text-right">- {formatCurrency(safePnl.totalSalesReturns)}</span>
                 </div>
 
-                <div className="flex justify-between py-1.5 text-[#2563EB] font-bold text-[13px] bg-blue-50/50 px-2 rounded mb-2.5 shrink-0">
+                <div className="flex justify-between py-1.5 text-[#2563EB] font-extrabold text-[13px] bg-blue-50/50 px-2 rounded mb-2.5 shrink-0">
                   <span>Net Sales</span>
                   <span>{formatCurrency(safePnl.netOperatingRevenue)}</span>
                 </div>
@@ -279,25 +289,25 @@ const ProfitLossReport = () => {
                   <span>AMOUNT</span>
                 </div>
 
-                <div className="flex justify-between py-1 text-gray-700 shrink-0">
+                <div className="flex justify-between py-1 font-bold text-gray-900 shrink-0">
                   <span>Sold Items Cost</span>
-                  <span className="font-bold text-right">{formatCurrency(safePnl.soldItemsCost ?? safePnl.netCogs)}</span>
+                  <span className="text-right">{formatCurrency(safePnl.soldItemsCost ?? safePnl.netCogs)}</span>
                 </div>
 
                 {Number(safePnl.returnedItemsCost || 0) > 0 && (
-                  <div className="flex justify-between py-1 text-[#059669] border-b border-gray-100 mb-1 shrink-0">
+                  <div className="flex justify-between py-1 font-bold text-[#059669] border-b border-gray-100 mb-1 shrink-0">
                     <span>Less: Returned Items Cost</span>
-                    <span className="font-bold text-right">- {formatCurrency(safePnl.returnedItemsCost)}</span>
+                    <span className="text-right">- {formatCurrency(safePnl.returnedItemsCost)}</span>
                   </div>
                 )}
 
-                <div className="flex justify-between py-1.5 font-bold text-[13px] px-2 mb-2 text-gray-800 bg-gray-50 rounded shrink-0">
+                <div className="flex justify-between py-1.5 font-extrabold text-[13px] px-2 mb-2 text-gray-900 bg-gray-50 rounded shrink-0">
                   <span>Total Cost of Sold Items</span>
                   <span>{formatCurrency(safePnl.netCogs)}</span>
                 </div>
 
-                <div className="flex justify-between py-1.5 text-black font-bold text-[13px] border-y-2 border-gray-200 mb-2.5 items-center px-2 shrink-0">
-                  <span>Gross Profit <span className="text-[11px] font-normal text-gray-500">({grossProfitMargin.toFixed(1)}%)</span></span>
+                <div className="flex justify-between py-1.5 text-black font-extrabold text-[13px] border-y-2 border-gray-200 mb-2.5 items-center px-2 shrink-0">
+                  <span>Gross Profit <span className="text-[11px] font-bold text-gray-600">({grossProfitMargin.toFixed(1)}%)</span></span>
                   <span>{formatCurrency(safePnl.grossProfit)}</span>
                 </div>
 
@@ -308,24 +318,44 @@ const ProfitLossReport = () => {
                 </div>
 
                 {safePnl.itemizedExpenses.length === 0 ? (
-                  <div className="flex justify-between items-center py-1.5 text-gray-400 italic text-[11px] border-b border-gray-100 mb-1 shrink-0">
+                  <div className="flex justify-between items-center py-1.5 text-gray-500 font-semibold italic text-[11px] border-b border-gray-100 mb-1 shrink-0">
                     <span>No expenses recorded for this period</span>
-                    <span className="font-normal not-italic text-gray-500">{formatCurrency(0)}</span>
+                    <span className="font-bold not-italic text-gray-700">{formatCurrency(0)}</span>
                   </div>
                 ) : (
                   <div className="mb-1 border-b border-gray-100 pb-1 overflow-y-auto min-h-0">
                     {safePnl.itemizedExpenses.map((exp: any, idx: number) => (
-                      <div key={idx} className="flex justify-between py-0.5 text-gray-700 hover:bg-gray-50 px-2 rounded">
+                      <div key={idx} className="flex justify-between py-0.5 font-bold text-gray-800 hover:bg-gray-50 px-2 rounded">
                         <span>{exp.name}</span>
-                        <span className="font-bold text-gray-600">{formatCurrency(exp.amount)}</span>
+                        <span>{formatCurrency(exp.amount)}</span>
                       </div>
                     ))}
                   </div>
                 )}
 
-                <div className="flex justify-between py-1.5 font-bold text-[13px] px-2 mt-auto text-gray-800 shrink-0">
+                <div className="flex justify-between py-1.5 font-extrabold text-[13px] px-2 text-gray-900 shrink-0">
                   <span>Total Expenses</span>
                   <span className="text-[#EF4444]">{formatCurrency(safePnl.totalExpenses)}</span>
+                </div>
+
+                {/* 4. Purchases Summary (Info Only - Not Deducted From Profit) */}
+                <div className="mt-auto mb-2 bg-amber-50/70 border border-amber-300 rounded-md p-2.5 shrink-0">
+                  <div className="flex justify-between font-extrabold text-[#92400E] border-b border-amber-200 pb-1 mb-1 text-[11px]">
+                    <span>4. PURCHASES SUMMARY (INFO ONLY)</span>
+                    <span>AMOUNT</span>
+                  </div>
+                  <div className="flex justify-between py-0.5 font-bold text-gray-900">
+                    <span>Total Purchases</span>
+                    <span>{formatCurrency(safePnl.grossPurchases)}</span>
+                  </div>
+                  <div className="flex justify-between py-0.5 font-bold text-[#059669]">
+                    <span>Less: Purchase Returns</span>
+                    <span>- {formatCurrency(safePnl.totalPurchaseReturns)}</span>
+                  </div>
+                  <div className="flex justify-between py-1 mt-1 border-t border-amber-200 font-extrabold text-[13px] text-gray-900">
+                    <span>Net Purchases <span className="text-[10px] font-bold text-[#92400E]">(Stock bought, not deducted from profit)</span></span>
+                    <span>{formatCurrency(safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns))}</span>
+                  </div>
                 </div>
               </>
             )}
@@ -410,26 +440,6 @@ const ProfitLossReport = () => {
                 <p className={`text-[18px] font-bold leading-none ${netProfitMargin < 0 ? 'text-red-500' : 'text-green-600'}`}>
                   {netProfitMargin.toFixed(1)}%
                 </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-3 rounded shadow-sm border border-gray-200 shrink-0 text-[11px]">
-            <h3 className="text-[11px] font-bold text-gray-700 uppercase mb-1.5">
-              Purchases Summary (Info Only)
-            </h3>
-            <div className="space-y-1 text-gray-700">
-              <div className="flex justify-between">
-                <span>Total Purchases</span>
-                <span className="font-bold">{formatCurrency(safePnl.grossPurchases)}</span>
-              </div>
-              <div className="flex justify-between text-[#059669]">
-                <span>Less: Purchase Returns</span>
-                <span className="font-bold">- {formatCurrency(safePnl.totalPurchaseReturns)}</span>
-              </div>
-              <div className="flex justify-between border-t border-gray-200 pt-1 font-bold text-gray-900">
-                <span>Net Purchases</span>
-                <span>{formatCurrency(safePnl.netPurchases ?? (safePnl.grossPurchases - safePnl.totalPurchaseReturns))}</span>
               </div>
             </div>
           </div>
