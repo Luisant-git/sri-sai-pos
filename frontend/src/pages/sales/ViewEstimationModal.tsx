@@ -88,7 +88,6 @@ export default function ViewEstimationModal({ estimationId, onClose }: Props) {
     if (cityLine) { t(cityLine, col, y, { size: 9, bold: true, color: '#475569' }); y += 5; }
     if (cleanSettingText(settings?.phone)) { t(`Tel: ${cleanSettingText(settings?.phone)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
     if (cleanSettingText(settings?.email)) { t(`Email: ${cleanSettingText(settings?.email)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
-    if (cleanSettingText(settings?.gstin)) { t(`GSTIN: ${cleanSettingText(settings?.gstin)}`, col, y, { size: 9, color: '#475569' }); y += 5; }
     t('BILL', W - margin, margin + 4, { size: 18, bold: true, color: '#1A63A8' });
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor('#334155');
     doc.text(`Est No: #${estNo}`, W - margin, margin + 11, { align: 'right' });
