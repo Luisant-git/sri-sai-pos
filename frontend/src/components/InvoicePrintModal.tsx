@@ -510,7 +510,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       const pdfCurr = currency.replace('\u20b9', 'Rs.');
       const drawItemsTableHeader = () => {
         doc.setFillColor('#2D6AA1'); doc.rect(col, y - 4, W - margin * 2, 8, 'F');
-        doc.setFontSize(7.5); doc.setFont('helvetica', 'bold'); doc.setTextColor('#ffffff');
+        doc.setFontSize(8); doc.setFont('helvetica', 'bold'); doc.setTextColor('#ffffff');
         doc.text('S.No', col + 2, y + 1);
         doc.text('DESCRIPTION OF GOODS', col + 10, y + 1);
         doc.text('HSN', col + 66, y + 1, { align: 'center' });
@@ -546,7 +546,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
 
         const freeQty = Number(item.freeQuantity || 0);
         const unitLabel = item.isService ? 'Svc' : (item.product?.unit?.shortCode || 'Nos');
-        doc.setFontSize(8); doc.setTextColor('#1e293b');
+        doc.setFontSize(9); doc.setTextColor('#1e293b');
         doc.setFont('helvetica', 'normal'); doc.text(String(idx + 1), col + 4, y, { align: 'center' });
         doc.setFont('helvetica', 'bold'); doc.text(splitName, col + 10, y);
         doc.setFont('helvetica', 'normal');
@@ -568,7 +568,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       doc.setDrawColor('#1A63A8'); doc.setLineWidth(0.3);
       doc.line(col, y - 3.5, W - margin, y - 3.5);
       doc.line(col, y + 3.5, W - margin, y + 3.5);
-      doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.setTextColor('#000000');
+      doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor('#000000');
       doc.text('Total', col + 10, y + 1);
       doc.text(`${Number(totalQty).toFixed(2)}${totalFreeQty > 0 ? ` (+${totalFreeQty}F)` : ''}`, col + 84, y + 1, { align: 'center' });
       if (showTaxColumns) doc.text(totalItemsTax.toFixed(2), col + 145, y + 1, { align: 'right' });
@@ -1241,7 +1241,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
       {/* Items Table */}
       <div className={`border border-slate-200 rounded-lg ${isA5 ? 'mb-2 print:mb-1.5' : 'mb-3 sm:mb-4 print:mb-2.5'} overflow-x-auto print:overflow-visible`}>
         <table className="w-full text-left border-collapse">
-          <thead className={`bg-[#2D6AA1] text-white uppercase tracking-wider ${isA5 ? 'text-[7.5px] print:text-[7.5px]' : 'text-[7.5px] sm:text-[9.5px] print:text-[8.5px]'}`}>
+          <thead className={`bg-[#2D6AA1] text-white uppercase tracking-wider ${isA5 ? 'text-[8.5px] print:text-[8.5px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`}>
             <tr>
               <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-0.5 w-[5%]' : 'py-2 px-1 sm:py-2.5 sm:px-2 print:py-1.5 print:px-1.5 w-[6%]'} font-bold text-center`}>S.No</th>
               <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-1' : 'py-2 px-1.5 sm:py-2.5 sm:px-2.5 print:py-1.5 print:px-2'} font-bold`}>Description of Goods</th>
@@ -1254,7 +1254,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
               <th className={`${isA5 ? 'py-1.5 px-1 print:py-1 print:px-1' : 'py-2 px-1.5 sm:py-2.5 sm:px-2.5 print:py-1.5 print:px-2'} font-bold text-right`}>Amount</th>
             </tr>
           </thead>
-          <tbody className={`divide-y divide-slate-100 ${isA5 ? 'text-[8.5px] print:text-[8px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`}>
+          <tbody className={`divide-y divide-slate-100 ${isA5 ? 'text-[10.5px] print:text-[10px]' : 'text-[10px] sm:text-[12px] print:text-[11px]'}`}>
             {items.map((item: any, idx: number) => {
               const displayName = item.isService 
                 ? (item.itemName || item.serviceItem?.name || '')
@@ -1268,7 +1268,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
                   <td className={`${isA5 ? 'py-1 px-1 print:py-0.5 print:px-1' : 'py-1.5 px-1.5 sm:py-2 sm:px-2.5 print:py-1 print:px-2'}`}>
                     <span className="font-bold text-slate-800 break-words">{displayName}</span>
                     {!item.isService && item.product?.code && (
-                      <span className={`text-slate-500 ${isA5 ? 'text-[8px]' : 'text-[7.5px] sm:text-[9px] print:text-[8.5px]'} ml-1 whitespace-nowrap`}>({item.product.code})</span>
+                      <span className={`text-slate-500 ${isA5 ? 'text-[9px] print:text-[8.5px]' : 'text-[8.5px] sm:text-[10px] print:text-[9.5px]'} ml-1 whitespace-nowrap`}>({item.product.code})</span>
                     )}
                   </td>
                   <td className={`${isA5 ? 'py-1 px-0.5 print:py-0.5 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1 print:px-1.5'} text-center text-slate-600`}>{!item.isService ? (item.product?.hsnCode || '-') : '-'}</td>
@@ -1300,7 +1300,7 @@ const InvoicePrintModal = ({ isOpen, onClose, sale: initialSale, hiddenRenderer 
             })}
           </tbody>
           <tfoot>
-            <tr className={`bg-[#F0F5FA] border-t-2 border-[#1A63A8] text-black font-bold ${isA5 ? 'text-[8.5px] print:text-[8px]' : 'text-[8.5px] sm:text-[10.5px] print:text-[9.5px]'}`} style={{ color: '#000000' }}>
+            <tr className={`bg-[#F0F5FA] border-t-2 border-[#1A63A8] text-black font-bold ${isA5 ? 'text-[10.5px] print:text-[10px]' : 'text-[10px] sm:text-[12px] print:text-[11px]'}`} style={{ color: '#000000' }}>
               <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'} text-center`}></td>
               <td className={`${isA5 ? 'py-1 px-1 print:py-1 print:px-1' : 'py-1.5 px-1.5 sm:py-2 sm:px-2.5 print:py-1.5 print:px-2'} uppercase tracking-wide`}>Total</td>
               <td className={`${isA5 ? 'py-1 px-0.5 print:py-1 print:px-0.5' : 'py-1.5 px-1 sm:py-2 sm:px-2 print:py-1.5 print:px-1.5'}`}></td>
